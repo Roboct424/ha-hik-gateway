@@ -26,9 +26,9 @@ const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 
 const STYLE = `
-  :host { display: block; height: 100%; background: #14181f; color: #d9e1ec; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 13px; }
+  :host { display: block; height: 100%; overflow: hidden; background: #14181f; color: #d9e1ec; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 13px; }
   * { box-sizing: border-box; }
-  .app { height: 100%; display: flex; flex-direction: column; background: #14181f; }
+  .app { height: 100%; overflow: hidden; display: flex; flex-direction: column; background: #14181f; }
   button { font-family: inherit; cursor: pointer; }
 
   .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 48px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
@@ -71,25 +71,23 @@ const STYLE = `
   .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
   .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
 
-  .stage { flex: 1; min-width: 0; min-height: 0; padding: 6px; background: #0e1218; overflow: auto; display: flex; flex-direction: column; }
-  .grid { display: grid; gap: 4px; flex: 1; min-height: 0; align-content: start; grid-auto-rows: max-content; }
-  .grid[data-layout="1"] { grid-template-columns: minmax(0, 1fr); align-content: stretch; height: 100%; }
-  .grid[data-layout="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid[data-layout="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid[data-layout="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid[data-layout="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-width: 0; min-height: 0; cursor: pointer; }
+  .stage { flex: 1; min-width: 0; min-height: 0; padding: 6px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
+  .grid { display: grid; gap: 4px; flex: 1; min-height: 0; height: 100%; align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
+  .grid[data-layout="1"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .grid[data-layout="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .grid[data-layout="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .grid[data-layout="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .grid[data-layout="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-width: 0; min-height: 0; height: 100%; cursor: pointer; }
   .tile:hover { border-color: #4b5c73; }
   .tile.selected { border-color: #3b8ef3; box-shadow: 0 0 0 1px #3b8ef3; }
-  .grid[data-layout="1"] .tile { height: 100%; }
-  .empty-cell { aspect-ratio: 16 / 9; background: #10151d; border: 1px dashed #2c3849; border-radius: 2px; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; }
+  .empty-cell { height: 100%; background: #10151d; border: 1px dashed #2c3849; border-radius: 2px; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; min-height: 0; }
   .empty-cell:hover { border-color: #3b8ef3; background: #131c28; color: #bcd4f2; }
   .empty-cell.selected { border-color: #3b8ef3; border-style: solid; box-shadow: inset 0 0 0 1px rgba(59,142,243,0.35); }
   .empty-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; }
   .empty-inner svg { width: 26px; height: 26px; opacity: 0.75; }
   .empty-title { font-size: 12.5px; font-weight: 600; }
   .empty-sub { font-size: 10.5px; color: #63758c; }
-  .grid[data-layout="1"] .empty-cell { aspect-ratio: auto; height: 100%; }
   .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 26px; padding: 0 8px 0 9px; background: #232b36; border-bottom: 1px solid #2e3948; flex: none; }
   .cam-name { font-size: 12px; font-weight: 600; color: #e8eff9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #9db0c9; }
@@ -101,10 +99,8 @@ const STYLE = `
   .tile[data-status="error"] .status, .tile.offline .status { color: #f08a8a; }
   .tile[data-status="error"] .status::before, .tile.offline .status::before { background: #ef4444; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-  .video-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; min-height: 0; flex: none; }
-  .grid[data-layout="1"] .tile .video-wrap { flex: 1; aspect-ratio: auto; }
-  .video { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
-  .grid[data-layout="1"] .tile .video { object-fit: contain; }
+  .video-wrap { position: relative; background: #000; overflow: hidden; min-height: 0; flex: 1; }
+  .video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
   .tile.offline .video { opacity: 0.2; }
   .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 27px; padding: 0 3px 0 9px; background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
   .cam-meta { font-size: 10.5px; color: #7f92aa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -158,6 +154,10 @@ const STYLE = `
   .picker-item .p-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .picker-item .p-meta { color: #7f92aa; font-size: 11px; flex: none; }
   .picker-empty { padding: 18px; text-align: center; color: #889ab2; font-size: 12px; }
+  .toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: #243449; border: 1px solid #3b8ef3;
+      color: #e6f0ff; padding: 8px 14px; border-radius: 4px; font-size: 12.5px; font-weight: 600; z-index: 120;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); max-width: 90vw; text-align: center; }
+  .toast[hidden] { display: none; }
 
   @media (max-width: 900px) {
     .sidebar { width: 180px; }
@@ -166,13 +166,18 @@ const STYLE = `
   }
   @media (max-width: 680px) {
     .sidebar { display: none; }
-    .stage { padding: 3px; }
+    .stage { padding: 3px; overflow: auto; }
     .tb-left { min-width: 0; }
     .tb-btn .txt { display: none; }
     .tb-btn { padding: 0 8px; }
     .status-info { display: none; }
-    .grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr); }
-    .grid[data-layout="6"], .grid[data-layout="9"], .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { height: auto; flex: none; align-content: start; grid-auto-rows: auto; }
+    .grid .tile, .grid .empty-cell { height: auto; }
+    .grid .video-wrap { aspect-ratio: 16 / 9; flex: none; }
+    .grid .empty-cell { aspect-ratio: 16 / 9; }
+    .grid[data-layout="1"] .tile { height: calc(100vh - 150px); }
+    .grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .grid[data-layout="6"], .grid[data-layout="9"], .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
   }
 `;
 
@@ -210,9 +215,17 @@ class StreamSession {
     this._setStatus("live", this.mode === "webrtc" ? "В эфире · WebRTC" : "В эфире · HLS");
   }
 
-  _fail() {
+  _fail(reason) {
     this.failed = true;
     this._setStatus("error", "Нет потока");
+    if (this.panel._maybeFallbackQuality(this.cellIndex, this.entityId)) return;
+    if (reason) {
+      const s = String(reason);
+      let text = s.slice(0, 80);
+      if (/codec|bufferAddCodec|not supported/i.test(s)) text = "кодек не поддерживается браузером";
+      else if (/timeout|timed out|time out/i.test(s)) text = "таймаут загрузки потока";
+      this.panel._showToast("Не удалось загрузить поток: " + text);
+    }
     this._scheduleRetry();
   }
 
@@ -293,7 +306,7 @@ class StreamSession {
         if (token !== this._token) return;
         this._cleanupTransport();
         this.active = false;
-        this._fail();
+        this._fail(err2 && err2.message);
         return;
       }
     }
@@ -555,6 +568,7 @@ class HikGatewayPanel extends HTMLElement {
     this._activeCell = null;
     this._pickerCell = null;
     this._clockTimer = null;
+    this._toastTimer = null;
     try { this._layout = parseInt(localStorage.getItem("hik_gateway_layout") || "4", 10); } catch (e) { this._layout = 4; }
     if (!LAYOUTS.includes(this._layout)) this._layout = 4;
     this._prevLayout = this._layout === 1 ? 4 : this._layout;
@@ -599,6 +613,7 @@ class HikGatewayPanel extends HTMLElement {
 
   disconnectedCallback() {
     if (this._clockTimer) { clearInterval(this._clockTimer); this._clockTimer = null; }
+    if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = null; }
     window.removeEventListener("keydown", this._onKey);
     this._stopAllSessions();
     this._cells.clear();
@@ -663,7 +678,8 @@ class HikGatewayPanel extends HTMLElement {
           <div class="picker-head"><span id="pickerTitle">Выберите камеру</span><button class="picker-close" id="pickerClose" title="Закрыть">${ICON_CLOSE}</button></div>
           <div class="picker-list" id="pickerList"></div>
         </div>
-      </div>`;
+      </div>
+      <div class="toast" id="toast" hidden></div>`;
     this._grid = this.shadowRoot.getElementById("grid");
     this._empty = this.shadowRoot.getElementById("empty");
     this._subtitle = this.shadowRoot.getElementById("subtitle");
@@ -682,6 +698,7 @@ class HikGatewayPanel extends HTMLElement {
     this._pickerList = this.shadowRoot.getElementById("pickerList");
     this._pickerTitle = this.shadowRoot.getElementById("pickerTitle");
     this._pickerClose = this.shadowRoot.getElementById("pickerClose");
+    this._toastEl = this.shadowRoot.getElementById("toast");
     this._btnRefresh.addEventListener("click", () => this._restartAll());
     this._btnFs.addEventListener("click", () => {
       const app = this.shadowRoot.querySelector(".app");
@@ -696,6 +713,35 @@ class HikGatewayPanel extends HTMLElement {
     this._pickerBackdrop.addEventListener("click", (e) => { if (e.target === this._pickerBackdrop) this._closePicker(); });
     this._updateLayoutButtons();
     this._rendered = true;
+  }
+
+  _showToast(text, ms) {
+    if (!this._toastEl) return;
+    this._toastEl.textContent = text;
+    this._toastEl.hidden = false;
+    if (this._toastTimer) clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      this._toastTimer = null;
+      if (this._toastEl) this._toastEl.hidden = true;
+    }, ms || 6000);
+  }
+
+  _maybeFallbackQuality(cellIndex, entityId) {
+    const cell = this._cells.get(cellIndex);
+    if (!cell || cell.entityId !== entityId || cell.quality !== "main") return false;
+    const g = this._group(cell.channel);
+    if (!g || !g.states.sub) return false;
+    const wasSelected = this._activeCell === cellIndex;
+    this._qualityPrefs[cell.channel] = "sub";
+    this._savePrefs();
+    this._showToast("Основной поток не загрузился — включён суб-поток");
+    this._assignCell(cellIndex, cell.channel);
+    if (wasSelected) {
+      this._activeCell = cellIndex;
+      for (const [i, c] of this._cells.entries()) c.el.classList.toggle("selected", i === cellIndex);
+      this._updateSidebarHighlight();
+    }
+    return true;
   }
 
   _updateLayoutButtons() {
