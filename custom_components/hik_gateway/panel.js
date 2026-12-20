@@ -1,5 +1,6 @@
 const HLS_SCRIPT = "/hik_gateway/hls.min.js";
 const QUALITY_LABEL = { sub: "суб", main: "основной" };
+const LAYOUTS = [1, 4, 6, 9, 16];
 
 function loadHls() {
   if (window.Hls) return Promise.resolve(window.Hls);
@@ -18,9 +19,9 @@ function loadHls() {
 
 const ICON_CAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9A1.5 1.5 0 0 1 13.5 18h-9A1.5 1.5 0 0 1 3 16.5z"/><path d="m15 10 6-3.5v11L15 14z"/></svg>`;
 const ICON_REFRESH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>`;
-const ICON_GRID = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"/></svg>`;
 const ICON_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`;
 const ICON_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
+const ICON_COLLAPSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>`;
 const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>`;
 
 const STYLE = `
@@ -29,15 +30,13 @@ const STYLE = `
   .app { min-height: 100%; height: 100%; display: flex; flex-direction: column; background: #14181f; }
   button { font-family: inherit; cursor: pointer; }
 
-  /* Верхняя панель */
-  .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 50px; background: #1d232c;
-      border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
-  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1; padding: 7px 0; }
+  .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 48px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
+  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1; padding: 6px 0; }
   .logo { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #2a6fd6; color: #fff; flex: none; }
   .logo svg { width: 19px; height: 19px; }
-  .app-title { font-size: 15px; font-weight: 600; color: #f0f4fa; letter-spacing: 0.1px; line-height: 1.15; }
+  .app-title { font-size: 15px; font-weight: 600; color: #f0f4fa; line-height: 1.15; }
   .app-sub { font-size: 11px; color: #8797ad; margin-top: 2px; }
-  .tb-tabs { display: flex; align-items: stretch; height: 50px; gap: 2px; }
+  .tb-tabs { display: flex; align-items: stretch; height: 48px; gap: 2px; }
   .tab { display: inline-flex; align-items: center; padding: 0 14px; font-size: 12.5px; font-weight: 600; color: #8fa0b8; border-bottom: 2px solid transparent; }
   .tab.active { color: #eaf2fc; border-bottom-color: #3b8ef3; background: rgba(59, 142, 243, 0.08); }
   .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
@@ -45,26 +44,17 @@ const STYLE = `
       border: 1px solid #354152; background: #242c37; color: #d3deec; font-size: 12px; font-weight: 600; transition: all .12s ease; }
   .tb-btn svg { width: 15px; height: 15px; }
   .tb-btn:hover { background: #2c3745; border-color: #4a5b73; color: #fff; }
-  .tb-btn.active { background: #2a5f9e; border-color: #3b8ef3; color: #fff; }
   .tb-btn.icon { width: 32px; padding: 0; }
-  .seg { display: inline-flex; align-items: center; height: 32px; border-radius: 4px; border: 1px solid #354152; background: #242c37; padding: 0; overflow: hidden; }
-  .seg-btn { height: 30px; padding: 0 9px; border: none; background: transparent; color: #9bacc2; font-size: 12px; font-weight: 600; }
-  .seg-btn + .seg-btn { border-left: 1px solid #354152; }
-  .seg-btn:hover { color: #eaf1fb; background: #2c3745; }
-  .seg-btn.active { background: #2a6fd6; color: #fff; }
 
-  /* Рабочая область */
   .workspace { flex: 1; display: flex; min-height: 0; }
-  .sidebar { width: 248px; flex: none; background: #1a2029; border-right: 1px solid #2b3442; display: flex; flex-direction: column; min-height: 0; }
-  .side-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 8px; font-size: 12px; font-weight: 700;
-      color: #aebcd0; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid #2a3341; }
+  .sidebar { width: 236px; flex: none; background: #1a2029; border-right: 1px solid #2b3442; display: flex; flex-direction: column; min-height: 0; }
+  .side-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 8px; font-size: 12px; font-weight: 700; color: #aebcd0; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid #2a3341; }
   .side-count { font-size: 11px; color: #7f90a8; text-transform: none; letter-spacing: 0; font-weight: 500; }
   .side-device { display: flex; align-items: center; gap: 6px; padding: 8px 12px 4px; color: #dbe6f4; font-size: 12.5px; font-weight: 600; }
   .side-device svg { width: 15px; height: 15px; color: #6ea8ff; }
   .tree-arrow { color: #7f90a8; font-size: 10px; }
   .side-search { padding: 6px 10px 8px; }
-  .side-search input { width: 100%; height: 28px; border-radius: 4px; border: 1px solid #303b4b; background: #131820; color: #dbe6f4;
-      padding: 0 8px; font-size: 12px; outline: none; }
+  .side-search input { width: 100%; height: 28px; border-radius: 4px; border: 1px solid #303b4b; background: #131820; color: #dbe6f4; padding: 0 8px; font-size: 12px; outline: none; }
   .side-search input:focus { border-color: #3b8ef3; }
   .cam-list { flex: 1; overflow: auto; padding: 2px 6px 8px; }
   .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; }
@@ -80,17 +70,22 @@ const STYLE = `
   .cam-dot.offline { background: #ef4444; }
   .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
 
-  /* Сетка */
-  .stage { flex: 1; min-width: 0; min-height: 0; padding: 8px; background: #0e1218; overflow: auto; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 6px; }
-  .grid.focused { grid-template-columns: 1fr; height: 100%; }
-  .grid.focused .tile:not(.active) { display: none; }
-  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-height: 0; }
-  .grid:not(.focused) .tile:hover { border-color: #4b5c73; }
+  .stage { flex: 1; min-width: 0; min-height: 0; padding: 6px; background: #0e1218; overflow: auto; display: flex; flex-direction: column; }
+  .grid { display: grid; gap: 4px; flex: 1; min-height: 0; align-content: start; }
+  .grid[data-layout="1"] { grid-template-columns: minmax(0, 1fr); align-content: stretch; height: 100%; }
+  .grid[data-layout="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid[data-layout="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid[data-layout="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid[data-layout="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid[data-layout="1"] .tile:not(.active) { display: none; }
+  .grid[data-layout="1"] .empty-cell { display: none; }
+  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-width: 0; min-height: 0; }
+  .grid:not([data-layout="1"]) .tile:hover { border-color: #4b5c73; }
   .tile.active { border-color: #3b8ef3; box-shadow: 0 0 0 1px #3b8ef3; }
-  .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 10px;
-      background: #232b36; border-bottom: 1px solid #2e3948; flex: none; }
-  .cam-name { font-size: 12.5px; font-weight: 600; color: #e8eff9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .grid[data-layout="1"] .tile.active { height: 100%; }
+  .empty-cell { aspect-ratio: 16 / 9; background: #11161e; border: 1px solid #232d3a; border-radius: 2px; }
+  .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 26px; padding: 0 8px 0 9px; background: #232b36; border-bottom: 1px solid #2e3948; flex: none; }
+  .cam-name { font-size: 12px; font-weight: 600; color: #e8eff9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #9db0c9; }
   .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7d8ea5; }
   .tile[data-status="live"] .status { color: #6fd08c; }
@@ -101,26 +96,24 @@ const STYLE = `
   .tile[data-status="error"] .status::before, .tile.offline .status::before { background: #ef4444; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
   .video-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; min-height: 0; flex: none; }
-  .grid.focused .tile.active { flex: 1; height: 100%; }
-  .grid.focused .tile.active .video-wrap { flex: 1; aspect-ratio: auto; }
+  .grid[data-layout="1"] .tile.active .video-wrap { flex: 1; aspect-ratio: auto; }
   .video { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
-  .tile.active .video { object-fit: contain; }
+  .grid[data-layout="1"] .tile.active .video { object-fit: contain; }
   .tile.offline .video { opacity: 0.2; }
-  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; padding: 0 5px 0 10px;
-      background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
+  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 27px; padding: 0 4px 0 9px; background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
   .cam-meta { font-size: 10.5px; color: #7f92aa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tile-actions { display: flex; gap: 3px; flex: none; }
-  .icon-btn { width: 22px; height: 22px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: #9fb2ca;
-      display: grid; place-items: center; padding: 0; transition: all .12s ease; }
+  .tile-actions { display: flex; align-items: center; gap: 3px; flex: none; }
+  .quality-btn { height: 20px; padding: 0 6px; border-radius: 3px; border: 1px solid #354152; background: #242c37; color: #b9cbe3; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .quality-btn:hover { background: #2c3a4c; border-color: #4b5c73; color: #fff; }
+  .quality-btn[data-q="main"] { border-color: #3b6ea8; color: #9ecbff; }
+  .icon-btn { width: 21px; height: 21px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: #9fb2ca; display: grid; place-items: center; padding: 0; transition: all .12s ease; }
   .icon-btn svg { width: 13px; height: 13px; }
   .icon-btn:hover { background: #2c3745; border-color: #415169; color: #fff; }
-  .spinner { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-      background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
+  .spinner { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
   .tile[data-status="connecting"] .spinner { display: flex; }
   .ring { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(110,168,255,0.25); border-top-color: #6ea8ff; animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .tile-error { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-      background: rgba(8, 12, 18, 0.82); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
+  .tile-error { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.82); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
   .tile[data-status="error"] .tile-error { display: flex; }
   .tile-error button { height: 26px; padding: 0 10px; border-radius: 3px; border: 1px solid #6b3a3a; background: #3b2325; color: #ffd9d9; font-size: 11.5px; font-weight: 600; }
   .tile-error button:hover { background: #4d2c2f; }
@@ -128,9 +121,7 @@ const STYLE = `
   .empty h2 { margin: 0; color: #dbe6f4; font-size: 16px; font-weight: 600; }
   .empty code { background: #1c2530; border: 1px solid #344154; border-radius: 3px; padding: 2px 6px; color: #7fb7ff; }
 
-  /* Нижняя строка состояния */
-  .statusbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 34px; padding: 0 12px;
-      background: #1d232c; border-top: 1px solid #2c3542; flex: none; flex-wrap: wrap; }
+  .statusbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 34px; padding: 0 12px; background: #1d232c; border-top: 1px solid #2c3542; flex: none; flex-wrap: wrap; }
   .sb-left, .sb-right { display: flex; align-items: center; gap: 10px; }
   .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #8fdca4; }
   .pill.offline { color: #f2a2a2; }
@@ -138,7 +129,7 @@ const STYLE = `
   .sb-sep { width: 1px; height: 16px; background: #354152; }
   .status-info { font-size: 11.5px; color: #8798af; }
   .layout-group { display: inline-flex; align-items: center; height: 24px; border: 1px solid #354152; border-radius: 3px; overflow: hidden; background: #242c37; }
-  .layout-btn { width: 28px; height: 22px; border: none; background: transparent; color: #9bacc2; font-size: 11.5px; font-weight: 700; }
+  .layout-btn { min-width: 28px; height: 22px; padding: 0 5px; border: none; background: transparent; color: #9bacc2; font-size: 11.5px; font-weight: 700; }
   .layout-btn + .layout-btn { border-left: 1px solid #354152; }
   .layout-btn:hover { color: #fff; background: #2c3745; }
   .layout-btn.active { background: #2a6fd6; color: #fff; }
@@ -147,17 +138,20 @@ const STYLE = `
   .clock .date { font-size: 11px; color: #8596ad; }
 
   @media (max-width: 900px) {
-    .sidebar { width: 190px; }
+    .sidebar { width: 180px; }
     .tb-tabs { display: none; }
     .clock .date { display: none; }
   }
   @media (max-width: 680px) {
     .sidebar { display: none; }
-    .stage { padding: 5px; }
+    .stage { padding: 3px; }
     .tb-left { min-width: 0; }
     .tb-btn .txt { display: none; }
     .tb-btn { padding: 0 8px; }
     .status-info { display: none; }
+    .grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr); }
+    .grid[data-layout="6"], .grid[data-layout="9"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 `;
 
@@ -217,7 +211,7 @@ class StreamSession {
     this._stalledSince = 0;
     this._watchdog = setInterval(() => {
       if (token !== this._token || !this.active) return;
-      if (this.panel._focus && this.panel._focus !== this.entityId) return;
+      if (!this.tile.isConnected) return;
       const v = this.video;
       if (!v) return;
       const t = v.currentTime || 0;
@@ -528,17 +522,25 @@ class HikGatewayPanel extends HTMLElement {
     this._hass = null;
     this._panel = null;
     this._tiles = new Map();
+    this._tileByChannel = new Map();
     this._sessions = new Map();
     this._sideItems = new Map();
     this._offline = new Set();
-    this._key = "";
-    this._focus = null;
+    this._channelsKey = "";
+    this._channelGroups = [];
+    this._focusChannel = null;
     this._clockTimer = null;
     this._preferHls = true;
-    try { this._quality = localStorage.getItem("hik_gateway_quality") || "sub"; } catch (e) { this._quality = "sub"; }
-    if (!["sub", "main"].includes(this._quality)) this._quality = "sub";
+    try { this._layout = parseInt(localStorage.getItem("hik_gateway_layout") || "4", 10); } catch (e) { this._layout = 4; }
+    if (!LAYOUTS.includes(this._layout)) this._layout = 4;
+    this._prevLayout = this._layout === 1 ? 4 : this._layout;
+    this._qualityPrefs = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem("hik_gateway_quality_prefs") || "{}");
+      if (raw && typeof raw === "object") this._qualityPrefs = raw;
+    } catch (e) { this._qualityPrefs = {}; }
     this._onKey = (e) => {
-      if (e.key === "Escape" && this._focus) this._setFocus(null);
+      if (e.key === "Escape" && this._layout === 1) this._setLayout(this._prevLayout || 4);
     };
     this._rendered = false;
   }
@@ -546,7 +548,7 @@ class HikGatewayPanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._rendered) return;
-    this._sync();
+    this._syncChannels();
     this._updateStates();
   }
 
@@ -558,7 +560,7 @@ class HikGatewayPanel extends HTMLElement {
     this._render();
     this._startClock();
     window.addEventListener("keydown", this._onKey);
-    this._sync();
+    this._syncChannels();
     this._updateStates();
   }
 
@@ -568,14 +570,18 @@ class HikGatewayPanel extends HTMLElement {
     for (const s of this._sessions.values()) s.stop();
     this._sessions.clear();
     this._tiles.clear();
+    this._tileByChannel.clear();
     this._sideItems.clear();
     this._offline = new Set();
-    this._key = "";
+    this._channelsKey = "";
     this._rendered = false;
     if (this.shadowRoot) this.shadowRoot.innerHTML = "";
   }
 
   _render() {
+    const layoutButtons = [1, 4, 6, 9, 16].map((n) =>
+      `<button class="layout-btn" data-layout="${n}" title="${{1:"1 камера",4:"Сетка 2×2 (4)",6:"Сетка 3×2 (6)",9:"Сетка 3×3 (9)",16:"Сетка 4×4 (16)"}[n]}">${n}</button>`
+    ).join("");
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <div class="app" tabindex="-1">
@@ -589,12 +595,7 @@ class HikGatewayPanel extends HTMLElement {
           </div>
           <div class="tb-tabs"><span class="tab active">Живой просмотр</span></div>
           <div class="tb-right">
-            <div class="seg" title="Качество потока">
-              <button class="seg-btn" id="qSub" title="Суб-поток 640×360 — легче для сетки">Суб</button>
-              <button class="seg-btn" id="qMain" title="Основной поток 2560×1440 — выше качество">Основной</button>
-            </div>
             <button class="tb-btn" id="btnRefresh" title="Перезапустить все потоки">${ICON_REFRESH}<span class="txt">Обновить</span></button>
-            <button class="tb-btn" id="btnGrid" title="Показать все камеры сеткой">${ICON_GRID}<span class="txt">Сетка</span></button>
             <button class="tb-btn icon" id="btnFs" title="Во весь экран">${ICON_FS}</button>
           </div>
         </header>
@@ -607,7 +608,7 @@ class HikGatewayPanel extends HTMLElement {
             <div class="side-foot">Hik Gateway · локальный доступ</div>
           </aside>
           <main class="stage">
-            <div class="grid" id="grid"></div>
+            <div class="grid" id="grid" data-layout="${this._layout}"></div>
             <div class="empty" id="empty" hidden>
               <h2>Камеры не найдены</h2>
               <div>Проверьте интеграцию <code>Hik Gateway</code> в Настройки → Устройства и службы.</div>
@@ -621,10 +622,7 @@ class HikGatewayPanel extends HTMLElement {
             <span class="status-info" id="statusInfo">Hikvision · локальный шлюз</span>
           </div>
           <div class="sb-right">
-            <div class="layout-group" title="Раскладка">
-              <button class="layout-btn" id="lay1" title="Одна камера">1</button>
-              <button class="layout-btn active" id="lay4" title="Сетка 2×2">4</button>
-            </div>
+            <div class="layout-group" title="Раскладка">${layoutButtons}</div>
             <div class="clock"><span class="time" id="clockTime">--:--:--</span><span class="date" id="clockDate"></span></div>
           </div>
         </footer>
@@ -637,59 +635,38 @@ class HikGatewayPanel extends HTMLElement {
     this._onlineText = this.shadowRoot.getElementById("onlineText");
     this._clockTime = this.shadowRoot.getElementById("clockTime");
     this._clockDate = this.shadowRoot.getElementById("clockDate");
-    this._btnGrid = this.shadowRoot.getElementById("btnGrid");
     this._btnRefresh = this.shadowRoot.getElementById("btnRefresh");
-    this._qSub = this.shadowRoot.getElementById("qSub");
-    this._qMain = this.shadowRoot.getElementById("qMain");
     this._btnFs = this.shadowRoot.getElementById("btnFs");
     this._camList = this.shadowRoot.getElementById("camList");
     this._camSearch = this.shadowRoot.getElementById("camSearch");
     this._sideCount = this.shadowRoot.getElementById("sideCount");
-    this._lay1 = this.shadowRoot.getElementById("lay1");
-    this._lay4 = this.shadowRoot.getElementById("lay4");
+    this._layoutBtns = Array.from(this.shadowRoot.querySelectorAll(".layout-btn"));
     this._btnRefresh.addEventListener("click", () => this._restartAll());
-    this._btnGrid.addEventListener("click", () => this._setFocus(null));
-    this._qSub.addEventListener("click", () => this._setQuality("sub"));
-    this._qMain.addEventListener("click", () => this._setQuality("main"));
     this._btnFs.addEventListener("click", () => {
       const app = this.shadowRoot.querySelector(".app");
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else if (app && app.requestFullscreen) app.requestFullscreen().catch(() => {});
     });
-    this._lay1.addEventListener("click", () => this._focusFirstOrSelected());
-    this._lay4.addEventListener("click", () => this._setFocus(null));
+    for (const btn of this._layoutBtns) {
+      btn.addEventListener("click", () => this._setLayout(parseInt(btn.dataset.layout, 10)));
+    }
     this._camSearch.addEventListener("input", () => this._filterSidebar());
-    this._updateQualityButtons();
     this._updateLayoutButtons();
     this._rendered = true;
   }
 
-  _updateQualityButtons() {
-    if (this._qSub) this._qSub.classList.toggle("active", this._quality === "sub");
-    if (this._qMain) this._qMain.classList.toggle("active", this._quality === "main");
-  }
-
   _updateLayoutButtons() {
-    if (this._lay1) this._lay1.classList.toggle("active", !!this._focus);
-    if (this._lay4) this._lay4.classList.toggle("active", !this._focus);
-    if (this._btnGrid) this._btnGrid.classList.toggle("active", !this._focus);
+    if (!this._layoutBtns) return;
+    for (const btn of this._layoutBtns) {
+      btn.classList.toggle("active", parseInt(btn.dataset.layout, 10) === this._layout);
+    }
   }
 
-  _setQuality(q) {
-    if (q === this._quality || !["sub", "main"].includes(q)) return;
-    this._quality = q;
-    try { localStorage.setItem("hik_gateway_quality", q); } catch (e) { /* ignore */ }
-    this._updateQualityButtons();
-    this._focus = null;
-    this._key = "";
-    this._sync();
-    this._updateStates();
-  }
-
-  _focusFirstOrSelected() {
-    if (this._focus) return;
-    const ids = Array.from(this._tiles.keys());
-    if (ids.length) this._setFocus(ids[0]);
+  _savePrefs() {
+    try {
+      localStorage.setItem("hik_gateway_layout", String(this._layout));
+      localStorage.setItem("hik_gateway_quality_prefs", JSON.stringify(this._qualityPrefs));
+    } catch (e) { /* ignore */ }
   }
 
   _startClock() {
@@ -703,128 +680,153 @@ class HikGatewayPanel extends HTMLElement {
     this._clockTimer = setInterval(tick, 1000);
   }
 
-  _channels() {
+  _readChannels() {
     if (!this._hass) return [];
     const groups = new Map();
     for (const st of Object.values(this._hass.states)) {
       if (!st || !st.entity_id || !st.entity_id.startsWith("camera.")) continue;
       const a = st.attributes || {};
       if (a.integration !== "hik_gateway") continue;
-      const ch = a.channel != null ? a.channel : st.entity_id;
+      const ch = a.channel != null ? String(a.channel) : st.entity_id;
       let g = groups.get(ch);
       if (!g) {
-        g = {
-          channel: ch,
-          name: a.channel_name || a.friendly_name || st.entity_id,
-          model: a.model || "",
-          states: {},
-        };
+        g = { channel: ch, name: a.channel_name || a.friendly_name || st.entity_id, model: a.model || "", states: {} };
         groups.set(ch, g);
       }
       const q = a.quality === "main" ? "main" : "sub";
       g.states[q] = st;
     }
-    const list = Array.from(groups.values()).sort((x, y) => {
-      const cx = Number(x.channel) || 999;
-      const cy = Number(y.channel) || 999;
-      return cx - cy;
-    });
-    for (const g of list) {
-      const q = this._quality;
-      if (g.states[q]) {
-        g.state = g.states[q];
-        g.quality = q;
-      } else if (g.states.sub) {
-        g.state = g.states.sub;
-        g.quality = "sub";
-      } else if (g.states.main) {
-        g.state = g.states.main;
-        g.quality = "main";
-      } else {
-        g.state = null;
-      }
-    }
-    return list.filter((g) => g.state);
+    const list = Array.from(groups.values()).sort((x, y) => (Number(x.channel) || 999) - (Number(y.channel) || 999));
+    return list;
   }
 
-  _sync() {
+  _qualityFor(g) {
+    const single = this._layout === 1;
+    let q = this._qualityPrefs[g.channel];
+    if (!["sub", "main"].includes(q)) q = single ? "main" : "sub";
+    if (g.states[q]) return q;
+    if (g.states.sub) return "sub";
+    if (g.states.main) return "main";
+    return null;
+  }
+
+  _syncChannels() {
     if (!this._grid || !this._hass) return;
-    const channels = this._channels();
-    const key = channels.map((c) => c.state.entity_id).join("|");
-    if (key === this._key) return;
-    this._key = key;
-    for (const s of this._sessions.values()) s.stop();
-    this._sessions.clear();
-    this._tiles.clear();
+    const groups = this._readChannels();
+    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}`).join("|");
+    if (key === this._channelsKey) return;
+    this._channelsKey = key;
+    this._channelGroups = groups;
+    this._rebuildSidebar();
+    if (this._focusChannel && !groups.some((g) => g.channel === this._focusChannel)) this._focusChannel = null;
+    this._applyLayout();
+  }
+
+  _rebuildSidebar() {
     this._sideItems.clear();
-    this._offline = new Set();
-    this._focus = null;
-    this._grid.innerHTML = "";
     this._camList.innerHTML = "";
-    this._grid.classList.remove("focused");
-    this._updateLayoutButtons();
-    this._empty.hidden = channels.length > 0;
-    for (const ch of channels) {
-      this._createSideItem(ch);
-      this._createTile(ch);
+    for (const g of this._channelGroups) {
+      const item = document.createElement("div");
+      item.className = "cam-item";
+      item.dataset.channel = g.channel;
+      item.dataset.name = (g.name || "").toLowerCase();
+      const arrow = document.createElement("span");
+      arrow.className = "tree-arrow";
+      arrow.textContent = "▸";
+      const icoWrap = document.createElement("span");
+      icoWrap.innerHTML = ICON_CAM;
+      const icoSvg = icoWrap.querySelector("svg");
+      if (icoSvg) icoSvg.classList.add("cam-ico");
+      const text = document.createElement("span");
+      text.className = "cam-item-text";
+      text.textContent = g.name || `Канал ${g.channel}`;
+      const idEl = document.createElement("span");
+      idEl.className = "cam-item-id";
+      idEl.textContent = `#${g.channel}`;
+      const dot = document.createElement("span");
+      dot.className = "cam-dot";
+      item.append(arrow, icoSvg || icoWrap, text, idEl, dot);
+      item.addEventListener("click", () => this._openSingle(g.channel));
+      this._camList.appendChild(item);
+      this._sideItems.set(g.channel, { item, dot });
+    }
+    if (this._sideCount) this._sideCount.textContent = `${this._channelGroups.length}`;
+    if (this._focusChannel) {
+      const info = this._sideItems.get(this._focusChannel);
+      if (info) info.item.classList.add("active");
     }
     if (this._camSearch && this._camSearch.value) this._filterSidebar();
-    this._updateSubtitle(channels);
-    if (this._sideCount) this._sideCount.textContent = `${channels.length}`;
-  }
-
-  _createSideItem(ch) {
-    const st = ch.state;
-    const a = st.attributes || {};
-    const entityId = st.entity_id;
-    const name = ch.name || a.channel_name || a.friendly_name || entityId;
-    const item = document.createElement("div");
-    item.className = "cam-item";
-    item.dataset.entity = entityId;
-    item.dataset.name = name.toLowerCase();
-    const arrow = document.createElement("span");
-    arrow.className = "tree-arrow";
-    arrow.textContent = "▸";
-    const ico = document.createElement("span");
-    ico.innerHTML = ICON_CAM;
-    ico.className = "cam-ico-wrap";
-    const icoSvg = ico.querySelector("svg");
-    if (icoSvg) icoSvg.classList.add("cam-ico");
-    const text = document.createElement("span");
-    text.className = "cam-item-text";
-    text.textContent = name;
-    const idEl = document.createElement("span");
-    idEl.className = "cam-item-id";
-    idEl.textContent = `#${ch.channel}`;
-    const dot = document.createElement("span");
-    dot.className = "cam-dot";
-    item.append(arrow, icoSvg || ico, text, idEl, dot);
-    item.addEventListener("click", () => {
-      if (this._focus === entityId) this._setFocus(null);
-      else this._setFocus(entityId);
-    });
-    this._camList.appendChild(item);
-    this._sideItems.set(entityId, { item, dot });
   }
 
   _filterSidebar() {
-    const q = (this._camSearch && this._camSearch.value || "").trim().toLowerCase();
+    const q = ((this._camSearch && this._camSearch.value) || "").trim().toLowerCase();
     for (const { item } of this._sideItems.values()) {
       item.style.display = (!q || (item.dataset.name || "").includes(q)) ? "" : "none";
     }
   }
 
-  _createTile(ch) {
-    const st = ch.state;
+  _stopAllSessions() {
+    for (const s of this._sessions.values()) s.stop();
+    this._sessions.clear();
+    this._tiles.clear();
+    this._tileByChannel.clear();
+  }
+
+  _applyLayout() {
+    if (!this._grid) return;
+    this._stopAllSessions();
+    this._offline = new Set();
+    this._grid.innerHTML = "";
+    this._grid.dataset.layout = String(this._layout);
+    this._updateLayoutButtons();
+    const groups = this._channelGroups;
+    this._empty.hidden = groups.length > 0;
+    for (const info of this._sideItems.values()) info.item.classList.remove("active");
+    if (this._layout === 1) {
+      if (!this._focusChannel) this._focusChannel = groups.length ? groups[0].channel : null;
+      if (this._focusChannel) {
+        const info = this._sideItems.get(this._focusChannel);
+        if (info) info.item.classList.add("active");
+      }
+    } else {
+      this._focusChannel = null;
+    }
+    let visibleCount = 0;
+    for (const g of groups) {
+      const q = this._qualityFor(g);
+      if (!q) continue;
+      const tile = this._createTile(g, q);
+      if (this._layout === 1) {
+        const active = g.channel === this._focusChannel;
+        tile.classList.toggle("active", active);
+        if (active) visibleCount++;
+      } else {
+        visibleCount++;
+      }
+    }
+    if (this._layout > 1) {
+      const extra = Math.max(0, this._layout - visibleCount);
+      for (let i = 0; i < extra; i++) {
+        const cell = document.createElement("div");
+        cell.className = "empty-cell";
+        this._grid.appendChild(cell);
+      }
+    }
+    this._updateSubtitle();
+    this._startVisible();
+  }
+
+  _createTile(g, quality) {
+    const st = g.states[quality];
     const a = st.attributes || {};
     const entityId = st.entity_id;
-    const name = ch.name || a.channel_name || a.friendly_name || entityId;
-    const model = a.model || ch.model || "Hikvision";
-    const quality = ch.quality;
+    const name = g.name || a.channel_name || a.friendly_name || entityId;
+    const model = a.model || g.model || "Hikvision";
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.entity = entityId;
-    tile.dataset.channel = String(ch.channel);
+    tile.dataset.channel = g.channel;
+    tile.dataset.quality = quality;
     tile.dataset.status = "connecting";
 
     const head = document.createElement("header");
@@ -863,63 +865,106 @@ class HikGatewayPanel extends HTMLElement {
     foot.className = "tile-foot";
     const metaEl = document.createElement("div");
     metaEl.className = "cam-meta";
-    metaEl.textContent = [model, `канал ${ch.channel}`, QUALITY_LABEL[quality] || quality].filter(Boolean).join(" · ");
+    metaEl.textContent = [model, `канал ${g.channel}`].filter(Boolean).join(" · ");
     const actions = document.createElement("div");
     actions.className = "tile-actions";
+    const btnQuality = document.createElement("button");
+    btnQuality.className = "quality-btn";
+    btnQuality.dataset.q = quality;
+    btnQuality.textContent = quality === "main" ? "Основной" : "Суб";
+    btnQuality.title = "Переключить качество этой камеры";
     const btnReload = document.createElement("button");
     btnReload.className = "icon-btn act-reload";
     btnReload.title = "Перезапустить поток";
     btnReload.innerHTML = ICON_RELOAD;
     const btnFocus = document.createElement("button");
     btnFocus.className = "icon-btn act-focus";
-    btnFocus.title = "Развернуть / свернуть";
-    btnFocus.innerHTML = ICON_EXPAND;
-    actions.append(btnReload, btnFocus);
+    btnFocus.title = this._layout === 1 ? "Вернуть сетку" : "Развернуть камеру";
+    btnFocus.innerHTML = this._layout === 1 ? ICON_COLLAPSE : ICON_EXPAND;
+    actions.append(btnQuality, btnReload, btnFocus);
     foot.append(metaEl, actions);
-
     tile.append(head, wrap, foot);
 
-    btnFocus.addEventListener("click", (e) => { e.stopPropagation(); this._setFocus(this._focus === entityId ? null : entityId); });
+    btnQuality.addEventListener("click", (e) => { e.stopPropagation(); this._toggleChannelQuality(g.channel); });
+    btnFocus.addEventListener("click", (e) => { e.stopPropagation(); if (this._layout === 1) this._setLayout(this._prevLayout || 4); else this._openSingle(g.channel); });
     btnReload.addEventListener("click", (e) => { e.stopPropagation(); this._restartCamera(entityId); });
     btnRetry.addEventListener("click", (e) => { e.stopPropagation(); this._restartCamera(entityId); });
-    tile.addEventListener("dblclick", () => this._setFocus(this._focus === entityId ? null : entityId));
+    tile.addEventListener("dblclick", () => { if (this._layout === 1) this._setLayout(this._prevLayout || 4); else this._openSingle(g.channel); });
 
     this._grid.appendChild(tile);
     this._tiles.set(entityId, tile);
     this._sessions.set(entityId, new StreamSession(this, entityId, tile));
+    this._tileByChannel.set(g.channel, { tile, entityId, quality, group: g });
+    return tile;
   }
 
-  _setFocus(entityId) {
-    const prev = this._focus;
-    this._focus = entityId || null;
-    for (const [id, tile] of this._tiles.entries()) tile.classList.toggle("active", id === this._focus);
-    for (const [id, info] of this._sideItems.entries()) info.item.classList.toggle("active", id === this._focus);
-    if (this._grid) this._grid.classList.toggle("focused", !!this._focus);
-    this._updateLayoutButtons();
-    if (this._focus) {
-      for (const [id, s] of this._sessions.entries()) {
-        if (id !== this._focus) {
-          s.stop();
-          if (!this._offline.has(id)) s._setStatus("connecting", "Пауза");
-          else s._setStatus("error", "Не в сети");
-        }
-      }
-      const s = this._sessions.get(this._focus);
-      if (s && !s.active && !s.failed) {
-        this._offline.delete(this._focus);
-        s._setStatus("connecting", "Подключение…");
-        s.ensureStarted();
-      }
-    } else if (prev) {
-      for (const [id, s] of this._sessions.entries()) {
-        if (this._offline.has(id)) {
-          s._setStatus("error", "Не в сети");
-        } else if (!s.active && !s.failed) {
-          s._setStatus("connecting", "Подключение…");
-          s.ensureStarted();
-        }
-      }
+  _toggleChannelQuality(channel) {
+    const g = this._channelGroups.find((x) => x.channel === String(channel));
+    if (!g) return;
+    const current = this._tileByChannel.get(String(channel));
+    const curQ = current ? current.quality : this._qualityFor(g);
+    const newQ = curQ === "main" ? "sub" : "main";
+    if (!g.states[newQ]) return;
+    this._qualityPrefs[String(channel)] = newQ;
+    this._savePrefs();
+    if (this._layout === 1 && this._focusChannel !== String(channel)) return;
+    // Пересобираем только эту камеру
+    const old = this._tileByChannel.get(String(channel));
+    if (old) {
+      const s = this._sessions.get(old.entityId);
+      if (s) s.stop();
+      this._sessions.delete(old.entityId);
+      this._tiles.delete(old.entityId);
+      const next = old.tile.nextSibling;
+      old.tile.remove();
+      const newTile = this._createTile(g, newQ);
+      if (next) this._grid.insertBefore(newTile, next);
+      if (this._layout === 1) newTile.classList.toggle("active", g.channel === this._focusChannel);
     }
+    this._startVisible();
+  }
+
+  _startVisible() {
+    const visible = new Set();
+    if (this._layout === 1) {
+      const info = this._tileByChannel.get(this._focusChannel);
+      if (info) visible.add(info.entityId);
+    } else {
+      for (const info of this._tileByChannel.values()) visible.add(info.entityId);
+    }
+    for (const [entityId, session] of this._sessions.entries()) {
+      if (!visible.has(entityId)) {
+        if (session.active) session.stop();
+        if (!this._offline.has(entityId)) session._setStatus("connecting", "Пауза");
+        continue;
+      }
+      if (this._offline.has(entityId)) continue;
+      session.ensureStarted();
+    }
+  }
+
+  _setLayout(n) {
+    if (!LAYOUTS.includes(n)) return;
+    if (n === 1) {
+      if (this._layout !== 1) this._prevLayout = this._layout;
+      if (!this._focusChannel) this._focusChannel = this._channelGroups.length ? this._channelGroups[0].channel : null;
+    } else {
+      this._focusChannel = null;
+    }
+    this._layout = n;
+    this._savePrefs();
+    this._applyLayout();
+    this._updateStates();
+  }
+
+  _openSingle(channel) {
+    if (!channel) return;
+    if (this._layout !== 1) this._prevLayout = this._layout;
+    this._layout = 1;
+    this._focusChannel = String(channel);
+    this._savePrefs();
+    this._applyLayout();
+    this._updateStates();
   }
 
   _restartCamera(entityId) {
@@ -933,63 +978,56 @@ class HikGatewayPanel extends HTMLElement {
     for (const id of this._sessions.keys()) this._restartCamera(id);
   }
 
-  _updateSubtitle(channels) {
+  _updateSubtitle() {
     if (!this._subtitle) return;
-    const shown = channels.length ? channels[0].quality : this._quality;
-    const stream = shown === "main" ? "основной поток" : "суб-поток";
-    this._subtitle.textContent = `Hikvision · ${channels.length} камер · ${stream}`;
-    if (this._statusInfo) this._statusInfo.textContent = `Hikvision DS-N208P(C) · ${stream}`;
+    this._subtitle.textContent = `Hikvision · ${this._channelGroups.length} камер · локальный шлюз`;
+    if (this._statusInfo) this._statusInfo.textContent = `Hikvision DS-N208P(C) · камер: ${this._channelGroups.length}`;
   }
 
   _updateStates() {
     if (!this._rendered || !this._hass) return;
-    const channels = this._channels();
-    const ids = new Set(channels.map((c) => c.state.entity_id));
-    if (ids.size !== this._tiles.size || channels.some((c) => !this._tiles.has(c.state.entity_id))) {
-      this._sync();
+    const groups = this._readChannels();
+    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}`).join("|");
+    if (key !== this._channelsKey) {
+      this._syncChannels();
       return;
     }
     let online = 0;
-    for (const [id, tile] of this._tiles.entries()) {
-      const st = this._hass.states[id];
+    for (const [channel, info] of this._tileByChannel.entries()) {
+      const g = groups.find((x) => x.channel === channel) || info.group;
+      const st = g.states[info.quality] || (this._hass && this._hass.states[info.entityId]);
       const avail = !!st && st.state !== "unavailable" && st.state !== "unknown";
-      const s = this._sessions.get(id);
+      const tile = info.tile;
+      const s = this._sessions.get(info.entityId);
       if (st) {
         const nameEl = tile.querySelector(".cam-name");
         const a = st.attributes || {};
-        if (nameEl) nameEl.textContent = a.channel_name || a.friendly_name || id;
+        if (nameEl) nameEl.textContent = a.channel_name || a.friendly_name || g.name || info.entityId;
       }
-      const side = this._sideItems.get(id);
+      const side = this._sideItems.get(channel);
       if (side) {
         side.dot.classList.toggle("online", avail);
         side.dot.classList.toggle("offline", !avail);
       }
+      const visible = this._layout !== 1 || channel === this._focusChannel;
       if (avail) {
         online++;
-        this._offline.delete(id);
+        this._offline.delete(info.entityId);
         tile.classList.remove("offline");
-        if (s && !s.active && !s.failed) {
-          if (!this._focus || this._focus === id) s.ensureStarted();
-        }
+        if (visible && s && !s.active && !s.failed) s.ensureStarted();
       } else {
-        this._offline.add(id);
+        this._offline.add(info.entityId);
         tile.classList.add("offline");
         if (s) {
-          if (s.active) {
-            s.stop();
-            s._setStatus("error", "Не в сети");
-          } else if (tile.dataset.status !== "error") {
-            s.stop();
-            s._setStatus("error", "Не в сети");
-          } else {
-            s._setStatus("error", "Не в сети");
-          }
+          if (s.active) s.stop();
+          s._setStatus("error", "Не в сети");
         }
       }
     }
-    if (this._onlineText) this._onlineText.textContent = `${online} / ${channels.length} онлайн`;
+    const total = this._tileByChannel.size;
+    if (this._onlineText) this._onlineText.textContent = `${online} / ${total} онлайн`;
     if (this._onlineBadge) {
-      this._onlineBadge.classList.toggle("offline", online === 0 && channels.length > 0);
+      this._onlineBadge.classList.toggle("offline", online === 0 && total > 0);
       const dot = this._onlineBadge.querySelector(".dot");
       if (dot) dot.style.display = online > 0 ? "" : "none";
     }
