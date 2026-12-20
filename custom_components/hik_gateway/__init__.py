@@ -36,7 +36,7 @@ DEFAULTS = {
     "rtsp_port": 554,
     "username": "admin",
     "password": "",
-    "stream_type": "main",
+    "stream_type": "sub",
     "channels": [],
 }
 
@@ -66,7 +66,7 @@ def entry_config(entry) -> dict:
     cfg["rtsp_port"] = _to_int(cfg.get("rtsp_port"), 554)
     cfg["username"] = str(cfg.get("username") or "")
     cfg["password"] = str(cfg.get("password") or "")
-    cfg["stream_type"] = cfg.get("stream_type") if cfg.get("stream_type") in ("main", "sub") else "main"
+    cfg["stream_type"] = cfg.get("stream_type") if cfg.get("stream_type") in ("main", "sub") else "sub"
     chans = cfg.get("channels")
     if not isinstance(chans, list):
         chans = []

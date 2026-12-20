@@ -114,6 +114,12 @@ class StreamSession {
     this.pc = null;
     this.hls = null;
     this._token = 0;
+    this._forceHls = this.panel._preferHls === true;
+    this._watchdog = null;
+    this._retryTimer = null;
+    this._stalledSince = 0;
+    this._lastTime = -1;
+    this._fallbacking = false;
   }
 
   _setStatus(kind, text) {
@@ -129,10 +135,57 @@ class StreamSession {
   _fail() {
     this.failed = true;
     this._setStatus("error", "Нет потока");
+    this._scheduleRetry();
+  }
+
+  _scheduleRetry(delayMs) {
+    if (this._retryTimer) return;
+    this._retryTimer = setTimeout(() => {
+      this._retryTimer = null;
+      if (!this.active && !this.panel._offline.has(this.entityId)) {
+        this.failed = false;
+        this.start(true);
+      }
+    }, delayMs || 12000);
+  }
+
+  _startWatchdog(token) {
+    this._stopWatchdog();
+    this._lastTime = -1;
+    this._stalledSince = 0;
+    this._watchdog = setInterval(() => {
+      if (token !== this._token || !this.active) return;
+      if (this.panel._focus && this.panel._focus !== this.entityId) return;
+      const v = this.video;
+      if (!v) return;
+      const t = v.currentTime || 0;
+      if (t > this._lastTime + 0.05) {
+        this._lastTime = t;
+        this._stalledSince = 0;
+        return;
+      }
+      if (!this._stalledSince) {
+        this._stalledSince = Date.now();
+        return;
+      }
+      if (Date.now() - this._stalledSince > 8000) {
+        // Поток завис — перезапускаем, переключаясь на HLS
+        this._stalledSince = 0;
+        this._forceHls = true;
+        this.start(true);
+      }
+    }, 2000);
+  }
+
+  _stopWatchdog() {
+    if (this._watchdog) {
+      clearInterval(this._watchdog);
+      this._watchdog = null;
+    }
   }
 
   ensureStarted() {
-    if (this.active || this.failed) return;
+    if (this.active || this.failed || this.panel._offline.has(this.entityId)) return;
     this.start(false);
   }
 
@@ -140,23 +193,32 @@ class StreamSession {
     if (this.active && !force) return;
     if (force) this.failed = false;
     await this.stop();
+    if (this.panel._offline.has(this.entityId)) return;
     this.active = true;
     const token = this._token;
     this._setStatus("connecting", "Подключение…");
+    const tryWebrtcFirst = !this._forceHls;
+    const first = tryWebrtcFirst ? () => this._startWebRTC(token) : () => this._startHls(token);
+    const second = tryWebrtcFirst ? () => this._startHls(token) : () => this._startWebRTC(token);
     try {
-      await this._startWebRTC(token);
+      await first();
     } catch (err) {
       if (token !== this._token) return;
       this._cleanupTransport();
+      if (tryWebrtcFirst) this._forceHls = true;
       try {
-        await this._startHls(token);
+        await second();
       } catch (err2) {
         if (token !== this._token) return;
         this._cleanupTransport();
         this.active = false;
         this._fail();
+        return;
       }
     }
+    if (token !== this._token || !this.active) return;
+    try { const p = this.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+    this._startWatchdog(token);
   }
 
   async stop() {
@@ -164,6 +226,11 @@ class StreamSession {
     this.active = false;
     this.failed = false;
     this.mode = null;
+    this._stopWatchdog();
+    if (this._retryTimer) {
+      clearTimeout(this._retryTimer);
+      this._retryTimer = null;
+    }
     this._cleanupTransport();
   }
 
@@ -253,15 +320,19 @@ class StreamSession {
     pc.onconnectionstatechange = () => {
       if (token !== this._token || this.pc !== pc) return;
       if (pc.connectionState === "failed") {
-        this._setStatus("error", "Обрыв WebRTC");
-        this.failed = true;
-        this.active = false;
-        this._cleanupTransport();
+        if (this.mode === "webrtc" && !this._fallbacking) {
+          this._fallbacking = true;
+          this._forceHls = true;
+          setTimeout(() => {
+            this._fallbacking = false;
+            if (token === this._token && this.active) this.start(true);
+          }, 100);
+        }
       }
     };
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    await this._waitIce(pc, 1200);
+    await this._waitIce(pc, 500);
     if (token !== this._token) throw new Error("cancelled");
     const sdp = (pc.localDescription && pc.localDescription.sdp) || offer.sdp || "";
     if (!sdp) throw new Error("empty offer");
@@ -276,7 +347,7 @@ class StreamSession {
       clearTimeout(answerTimer);
       if (err) rejectAnswer(err); else resolveAnswer();
     };
-    const answerTimer = setTimeout(() => finishAnswer(new Error("webrtc answer timeout")), 12000);
+    const answerTimer = setTimeout(() => finishAnswer(new Error("webrtc answer timeout")), 6000);
     const unsub = await hass.connection.subscribeMessage(async (msg) => {
       if (token !== this._token || !msg) return;
       if (msg.type === "answer") {
@@ -309,7 +380,7 @@ class StreamSession {
       throw e;
     }
     if (token !== this._token) throw new Error("cancelled");
-    await this._waitVideoPlaying(token, 12000);
+    await this._waitVideoPlaying(token, 6000);
     if (token !== this._token) throw new Error("cancelled");
     this.mode = "webrtc";
     this._setLive();
@@ -335,7 +406,18 @@ class StreamSession {
           if (err) reject(err); else resolve();
         };
         const timer = setTimeout(() => finish(new Error("hls timeout")), 20000);
-        const hls = new Hls({ lowLatencyMode: true, backBufferLength: 30, enableWorker: true });
+        const hls = new Hls({
+          lowLatencyMode: true,
+          backBufferLength: 30,
+          enableWorker: true,
+          manifestLoadingTimeOut: 30000,
+          levelLoadingTimeOut: 30000,
+          fragLoadingTimeOut: 30000,
+          manifestLoadingMaxRetry: 4,
+          levelLoadingMaxRetry: 4,
+          fragLoadingMaxRetry: 4,
+          startFragPrefetch: true,
+        });
         this.hls = hls;
         hls.on(Hls.Events.ERROR, (_ev, data) => {
           if (data && data.fatal) finish(new Error(data.details || "hls error"));
@@ -386,9 +468,13 @@ class HikGatewayPanel extends HTMLElement {
     this._panel = null;
     this._tiles = new Map();
     this._sessions = new Map();
+    this._offline = new Set();
     this._key = "";
     this._focus = null;
     this._clockTimer = null;
+    // HLS через HA работает одинаково в LAN, Tailscale и через VPS (TLS),
+    // а WebRTC оставляем как резервный вариант, если HLS не поднялся.
+    this._preferHls = true;
     this._onKey = (e) => {
       if (e.key === "Escape" && this._focus) this._setFocus(null);
     };
@@ -520,6 +606,7 @@ class HikGatewayPanel extends HTMLElement {
     for (const s of this._sessions.values()) s.stop();
     this._sessions.clear();
     this._tiles.clear();
+    this._offline = new Set();
     this._focus = null;
     this._grid.innerHTML = "";
     this._grid.classList.remove("focused");
@@ -592,10 +679,30 @@ class HikGatewayPanel extends HTMLElement {
   }
 
   _setFocus(entityId) {
+    const prev = this._focus;
     this._focus = entityId || null;
     for (const [id, tile] of this._tiles.entries()) tile.classList.toggle("active", id === this._focus);
     if (this._grid) this._grid.classList.toggle("focused", !!this._focus);
     if (this._btnGrid) this._btnGrid.disabled = !this._focus;
+    if (this._focus) {
+      // В режиме одной камеры останавливаем скрытые потоки, чтобы не грузить Pi и клиент
+      for (const [id, s] of this._sessions.entries()) {
+        if (id !== this._focus) {
+          s.stop();
+          if (!this._offline.has(id)) s._setStatus("connecting", "Пауза");
+          else s._setStatus("error", "Не в сети");
+        }
+      }
+    } else if (prev) {
+      for (const [id, s] of this._sessions.entries()) {
+        if (this._offline.has(id)) {
+          s._setStatus("error", "Не в сети");
+        } else if (!s.active && !s.failed) {
+          s._setStatus("connecting", "Подключение…");
+          s.ensureStarted();
+        }
+      }
+    }
   }
 
   _restartCamera(entityId) {
@@ -633,6 +740,7 @@ class HikGatewayPanel extends HTMLElement {
       if (st && nameEl) nameEl.textContent = (st.attributes && st.attributes.friendly_name) || id;
       if (avail) {
         online++;
+        this._offline.delete(id);
         tile.classList.remove("offline");
         if (s) {
           if (!s.active && !s.failed && tile.dataset.status === "live") {
@@ -641,11 +749,15 @@ class HikGatewayPanel extends HTMLElement {
           if (!s.active && !s.failed) s.ensureStarted();
         }
       } else {
+        this._offline.add(id);
         tile.classList.add("offline");
         if (s && s.active) {
           s.stop();
           s._setStatus("error", "Не в сети");
-        } else if (s && !s.failed) {
+        } else if (s && tile.dataset.status !== "error") {
+          s.stop();
+          s._setStatus("error", "Не в сети");
+        } else if (s) {
           s._setStatus("error", "Не в сети");
         }
       }

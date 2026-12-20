@@ -23,7 +23,7 @@ async def _validate(hass, user_input: dict[str, Any]) -> tuple[dict | None, dict
     host = _clean_host(user_input.get("host"))
     username = (user_input.get("username") or "").strip()
     password = user_input.get("password") or ""
-    stream_type = (user_input.get("stream_type") or "main").strip().lower()
+    stream_type = (user_input.get("stream_type") or "sub").strip().lower()
     if not host or not re.fullmatch(r"[A-Za-z0-9._-]+", host):
         errors["host"] = "invalid_host"
     try:
@@ -36,7 +36,7 @@ async def _validate(hass, user_input: dict[str, Any]) -> tuple[dict | None, dict
         rtsp_port = 554
         errors["base"] = "invalid_config"
     if stream_type not in ("main", "sub"):
-        stream_type = "main"
+        stream_type = "sub"
         errors["base"] = "invalid_config"
     if errors:
         return None, errors
@@ -89,7 +89,7 @@ class HikGatewayOptionsFlow(OptionsFlowWithReload):
             probatio.Optional("rtsp_port", default=str(base.get("rtsp_port") or 554)): str,
             probatio.Optional("username", default=str(base.get("username") or "admin")): str,
             probatio.Optional("password", default=str(base.get("password") or "")): str,
-            probatio.Optional("stream_type", default=str(base.get("stream_type") or "main")): str,
+            probatio.Optional("stream_type", default=str(base.get("stream_type") or "sub")): str,
         })
 
 
@@ -118,6 +118,6 @@ class HikGatewayConfigFlow(ConfigFlow, domain=DOMAIN):
             probatio.Optional("rtsp_port", default=str(data.get("rtsp_port") or 554)): str,
             probatio.Optional("username", default=str(data.get("username") or "admin")): str,
             probatio.Optional("password", default=str(data.get("password") or "")): str,
-            probatio.Optional("stream_type", default=str(data.get("stream_type") or "main")): str,
+            probatio.Optional("stream_type", default=str(data.get("stream_type") or "sub")): str,
         })
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
