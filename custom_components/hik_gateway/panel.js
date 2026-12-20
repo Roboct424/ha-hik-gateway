@@ -1,5 +1,4 @@
 const HLS_SCRIPT = "/hik_gateway/hls.min.js";
-const QUALITY_LABEL = { sub: "суб", main: "основной" };
 const LAYOUTS = [1, 4, 6, 9, 16];
 
 function loadHls() {
@@ -18,16 +17,18 @@ function loadHls() {
 }
 
 const ICON_CAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9A1.5 1.5 0 0 1 13.5 18h-9A1.5 1.5 0 0 1 3 16.5z"/><path d="m15 10 6-3.5v11L15 14z"/></svg>`;
+const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/><path d="M9.5 9.5v5M7 12h5"/></svg>`;
 const ICON_REFRESH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>`;
 const ICON_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`;
 const ICON_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
 const ICON_COLLAPSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>`;
 const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>`;
+const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 
 const STYLE = `
   :host { display: block; height: 100%; background: #14181f; color: #d9e1ec; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 13px; }
   * { box-sizing: border-box; }
-  .app { min-height: 100%; height: 100%; display: flex; flex-direction: column; background: #14181f; }
+  .app { height: 100%; display: flex; flex-direction: column; background: #14181f; }
   button { font-family: inherit; cursor: pointer; }
 
   .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 48px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
@@ -40,8 +41,7 @@ const STYLE = `
   .tab { display: inline-flex; align-items: center; padding: 0 14px; font-size: 12.5px; font-weight: 600; color: #8fa0b8; border-bottom: 2px solid transparent; }
   .tab.active { color: #eaf2fc; border-bottom-color: #3b8ef3; background: rgba(59, 142, 243, 0.08); }
   .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
-  .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 4px;
-      border: 1px solid #354152; background: #242c37; color: #d3deec; font-size: 12px; font-weight: 600; transition: all .12s ease; }
+  .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 4px; border: 1px solid #354152; background: #242c37; color: #d3deec; font-size: 12px; font-weight: 600; transition: all .12s ease; }
   .tb-btn svg { width: 15px; height: 15px; }
   .tb-btn:hover { background: #2c3745; border-color: #4a5b73; color: #fff; }
   .tb-btn.icon { width: 32px; padding: 0; }
@@ -57,7 +57,7 @@ const STYLE = `
   .side-search input { width: 100%; height: 28px; border-radius: 4px; border: 1px solid #303b4b; background: #131820; color: #dbe6f4; padding: 0 8px; font-size: 12px; outline: none; }
   .side-search input:focus { border-color: #3b8ef3; }
   .cam-list { flex: 1; overflow: auto; padding: 2px 6px 8px; }
-  .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; }
+  .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; user-select: none; }
   .cam-item:hover { background: #242c38; }
   .cam-item.active { background: #213a5c; border-left-color: #3b8ef3; }
   .cam-item .tree-arrow { flex: none; }
@@ -69,6 +69,7 @@ const STYLE = `
   .cam-dot.online { background: #22c55e; box-shadow: 0 0 5px rgba(34,197,94,0.7); }
   .cam-dot.offline { background: #ef4444; }
   .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
+  .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
 
   .stage { flex: 1; min-width: 0; min-height: 0; padding: 6px; background: #0e1218; overflow: auto; display: flex; flex-direction: column; }
   .grid { display: grid; gap: 4px; flex: 1; min-height: 0; align-content: start; }
@@ -77,13 +78,18 @@ const STYLE = `
   .grid[data-layout="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid[data-layout="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid[data-layout="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .grid[data-layout="1"] .tile:not(.active) { display: none; }
-  .grid[data-layout="1"] .empty-cell { display: none; }
-  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-width: 0; min-height: 0; }
-  .grid:not([data-layout="1"]) .tile:hover { border-color: #4b5c73; }
-  .tile.active { border-color: #3b8ef3; box-shadow: 0 0 0 1px #3b8ef3; }
-  .grid[data-layout="1"] .tile.active { height: 100%; }
-  .empty-cell { aspect-ratio: 16 / 9; background: #11161e; border: 1px solid #232d3a; border-radius: 2px; }
+  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-width: 0; min-height: 0; cursor: pointer; }
+  .tile:hover { border-color: #4b5c73; }
+  .tile.selected { border-color: #3b8ef3; box-shadow: 0 0 0 1px #3b8ef3; }
+  .grid[data-layout="1"] .tile { height: 100%; }
+  .empty-cell { aspect-ratio: 16 / 9; background: #10151d; border: 1px dashed #2c3849; border-radius: 2px; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; }
+  .empty-cell:hover { border-color: #3b8ef3; background: #131c28; color: #bcd4f2; }
+  .empty-cell.selected { border-color: #3b8ef3; border-style: solid; box-shadow: inset 0 0 0 1px rgba(59,142,243,0.35); }
+  .empty-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; }
+  .empty-inner svg { width: 26px; height: 26px; opacity: 0.75; }
+  .empty-title { font-size: 12.5px; font-weight: 600; }
+  .empty-sub { font-size: 10.5px; color: #63758c; }
+  .grid[data-layout="1"] .empty-cell { aspect-ratio: auto; height: 100%; }
   .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 26px; padding: 0 8px 0 9px; background: #232b36; border-bottom: 1px solid #2e3948; flex: none; }
   .cam-name { font-size: 12px; font-weight: 600; color: #e8eff9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #9db0c9; }
@@ -96,11 +102,11 @@ const STYLE = `
   .tile[data-status="error"] .status::before, .tile.offline .status::before { background: #ef4444; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
   .video-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; min-height: 0; flex: none; }
-  .grid[data-layout="1"] .tile.active .video-wrap { flex: 1; aspect-ratio: auto; }
+  .grid[data-layout="1"] .tile .video-wrap { flex: 1; aspect-ratio: auto; }
   .video { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
-  .grid[data-layout="1"] .tile.active .video { object-fit: contain; }
+  .grid[data-layout="1"] .tile .video { object-fit: contain; }
   .tile.offline .video { opacity: 0.2; }
-  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 27px; padding: 0 4px 0 9px; background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
+  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 27px; padding: 0 3px 0 9px; background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
   .cam-meta { font-size: 10.5px; color: #7f92aa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile-actions { display: flex; align-items: center; gap: 3px; flex: none; }
   .quality-btn { height: 20px; padding: 0 6px; border-radius: 3px; border: 1px solid #354152; background: #242c37; color: #b9cbe3; font-size: 10px; font-weight: 700; white-space: nowrap; }
@@ -109,6 +115,7 @@ const STYLE = `
   .icon-btn { width: 21px; height: 21px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: #9fb2ca; display: grid; place-items: center; padding: 0; transition: all .12s ease; }
   .icon-btn svg { width: 13px; height: 13px; }
   .icon-btn:hover { background: #2c3745; border-color: #415169; color: #fff; }
+  .icon-btn.danger:hover { background: #4a2528; border-color: #7a3c42; color: #ffd7d7; }
   .spinner { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
   .tile[data-status="connecting"] .spinner { display: flex; }
   .ring { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(110,168,255,0.25); border-top-color: #6ea8ff; animation: spin 0.9s linear infinite; }
@@ -137,6 +144,20 @@ const STYLE = `
   .clock .time { font-size: 13px; font-weight: 600; color: #e6eef9; }
   .clock .date { font-size: 11px; color: #8596ad; }
 
+  .picker-backdrop { position: fixed; inset: 0; background: rgba(4, 8, 14, 0.62); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .picker-backdrop[hidden] { display: none; }
+  .picker { width: min(420px, 100%); max-height: 72vh; background: #1d2530; border: 1px solid #3a4a60; border-radius: 6px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; overflow: hidden; }
+  .picker-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #232d3a; border-bottom: 1px solid #334153; font-size: 13px; font-weight: 600; color: #e8eff9; }
+  .picker-close { width: 24px; height: 24px; border-radius: 3px; border: none; background: transparent; color: #9fb2ca; display: grid; place-items: center; }
+  .picker-close svg { width: 14px; height: 14px; }
+  .picker-close:hover { background: #334153; color: #fff; }
+  .picker-list { overflow: auto; padding: 6px; }
+  .picker-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 9px; border: none; background: transparent; color: #dce7f5; text-align: left; border-radius: 4px; font-size: 12.5px; }
+  .picker-item:hover { background: #2a3a50; }
+  .picker-item .p-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-item .p-meta { color: #7f92aa; font-size: 11px; flex: none; }
+  .picker-empty { padding: 18px; text-align: center; color: #889ab2; font-size: 12px; }
+
   @media (max-width: 900px) {
     .sidebar { width: 180px; }
     .tb-tabs { display: none; }
@@ -150,16 +171,16 @@ const STYLE = `
     .tb-btn { padding: 0 8px; }
     .status-info { display: none; }
     .grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr); }
-    .grid[data-layout="6"], .grid[data-layout="9"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid[data-layout="6"], .grid[data-layout="9"], .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 `;
 
 class StreamSession {
-  constructor(panel, entityId, tile) {
+  constructor(panel, entityId, tile, cellIndex) {
     this.panel = panel;
     this.entityId = entityId;
     this.tile = tile;
+    this.cellIndex = cellIndex;
     this.video = tile.querySelector("video");
     this.statusEl = tile.querySelector(".status");
     this.connText = tile.querySelector(".conn-text");
@@ -198,7 +219,8 @@ class StreamSession {
     if (this._retryTimer) return;
     this._retryTimer = setTimeout(() => {
       this._retryTimer = null;
-      if (!this.active && !this.panel._offline.has(this.entityId)) {
+      if (!this.active && !this.tile.isConnected) return;
+      if (!this.active && !this.panel._isOffline(this.entityId)) {
         this.failed = false;
         this.start(true);
       }
@@ -240,15 +262,18 @@ class StreamSession {
   }
 
   ensureStarted() {
-    if (this.active || this.failed || this.panel._offline.has(this.entityId)) return;
+    if (!this.tile.isConnected) return;
+    if (this.active || this.failed || this.panel._isOffline(this.entityId)) return;
     this.start(false);
   }
 
   async start(force) {
     if (this.active && !force) return;
+    if (!this.tile.isConnected) return;
     if (force) this.failed = false;
     await this.stop();
-    if (this.panel._offline.has(this.entityId)) return;
+    if (!this.tile.isConnected) return;
+    if (this.panel._isOffline(this.entityId)) return;
     this.active = true;
     const token = this._token;
     this._setStatus("connecting", "Подключение…");
@@ -521,26 +546,33 @@ class HikGatewayPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._hass = null;
     this._panel = null;
-    this._tiles = new Map();
-    this._tileByChannel = new Map();
-    this._sessions = new Map();
-    this._sideItems = new Map();
-    this._offline = new Set();
+    this._cells = new Map();     // cellIndex -> {el, channel, entityId, quality}
+    this._sessions = new Map();  // cellIndex -> StreamSession
+    this._sideItems = new Map(); // channel -> {item, dot}
     this._channelsKey = "";
     this._channelGroups = [];
-    this._focusChannel = null;
+    this._activeCell = null;
+    this._pickerCell = null;
     this._clockTimer = null;
-    this._preferHls = true;
     try { this._layout = parseInt(localStorage.getItem("hik_gateway_layout") || "4", 10); } catch (e) { this._layout = 4; }
     if (!LAYOUTS.includes(this._layout)) this._layout = 4;
     this._prevLayout = this._layout === 1 ? 4 : this._layout;
     this._qualityPrefs = {};
+    this._assignments = new Array(16).fill(null);
+    this._singleChannel = null;
     try {
-      const raw = JSON.parse(localStorage.getItem("hik_gateway_quality_prefs") || "{}");
-      if (raw && typeof raw === "object") this._qualityPrefs = raw;
-    } catch (e) { this._qualityPrefs = {}; }
+      const qp = JSON.parse(localStorage.getItem("hik_gateway_quality_prefs") || "{}");
+      if (qp && typeof qp === "object") this._qualityPrefs = qp;
+      const as = JSON.parse(localStorage.getItem("hik_gateway_assignments") || "[]");
+      if (Array.isArray(as)) {
+        for (let i = 0; i < 16; i++) this._assignments[i] = as[i] ? String(as[i]) : null;
+      }
+      const sc = localStorage.getItem("hik_gateway_single");
+      if (sc) this._singleChannel = sc;
+    } catch (e) { /* ignore */ }
     this._onKey = (e) => {
-      if (e.key === "Escape" && this._layout === 1) this._setLayout(this._prevLayout || 4);
+      if (e.key !== "Escape") return;
+      if (this._pickerCell != null) this._closePicker();
     };
     this._rendered = false;
   }
@@ -567,19 +599,16 @@ class HikGatewayPanel extends HTMLElement {
   disconnectedCallback() {
     if (this._clockTimer) { clearInterval(this._clockTimer); this._clockTimer = null; }
     window.removeEventListener("keydown", this._onKey);
-    for (const s of this._sessions.values()) s.stop();
-    this._sessions.clear();
-    this._tiles.clear();
-    this._tileByChannel.clear();
+    this._stopAllSessions();
+    this._cells.clear();
     this._sideItems.clear();
-    this._offline = new Set();
     this._channelsKey = "";
     this._rendered = false;
     if (this.shadowRoot) this.shadowRoot.innerHTML = "";
   }
 
   _render() {
-    const layoutButtons = [1, 4, 6, 9, 16].map((n) =>
+    const layoutButtons = LAYOUTS.map((n) =>
       `<button class="layout-btn" data-layout="${n}" title="${{1:"1 камера",4:"Сетка 2×2 (4)",6:"Сетка 3×2 (6)",9:"Сетка 3×3 (9)",16:"Сетка 4×4 (16)"}[n]}">${n}</button>`
     ).join("");
     this.shadowRoot.innerHTML = `
@@ -604,6 +633,7 @@ class HikGatewayPanel extends HTMLElement {
             <div class="side-head"><span>Устройства</span><span class="side-count" id="sideCount"></span></div>
             <div class="side-device"><span class="tree-arrow">▾</span>${ICON_CAM}<span>Регистратор</span></div>
             <div class="side-search"><input id="camSearch" type="search" placeholder="Поиск камеры…" autocomplete="off"></div>
+            <div class="side-hint">Кликните ячейку, затем камеру — или кликните камеру, чтобы назначить её в свободное окно.</div>
             <div class="cam-list" id="camList"></div>
             <div class="side-foot">Hik Gateway · локальный доступ</div>
           </aside>
@@ -626,6 +656,12 @@ class HikGatewayPanel extends HTMLElement {
             <div class="clock"><span class="time" id="clockTime">--:--:--</span><span class="date" id="clockDate"></span></div>
           </div>
         </footer>
+      </div>
+      <div class="picker-backdrop" id="pickerBackdrop" hidden>
+        <div class="picker" role="dialog" aria-modal="true">
+          <div class="picker-head"><span id="pickerTitle">Выберите камеру</span><button class="picker-close" id="pickerClose" title="Закрыть">${ICON_CLOSE}</button></div>
+          <div class="picker-list" id="pickerList"></div>
+        </div>
       </div>`;
     this._grid = this.shadowRoot.getElementById("grid");
     this._empty = this.shadowRoot.getElementById("empty");
@@ -641,6 +677,10 @@ class HikGatewayPanel extends HTMLElement {
     this._camSearch = this.shadowRoot.getElementById("camSearch");
     this._sideCount = this.shadowRoot.getElementById("sideCount");
     this._layoutBtns = Array.from(this.shadowRoot.querySelectorAll(".layout-btn"));
+    this._pickerBackdrop = this.shadowRoot.getElementById("pickerBackdrop");
+    this._pickerList = this.shadowRoot.getElementById("pickerList");
+    this._pickerTitle = this.shadowRoot.getElementById("pickerTitle");
+    this._pickerClose = this.shadowRoot.getElementById("pickerClose");
     this._btnRefresh.addEventListener("click", () => this._restartAll());
     this._btnFs.addEventListener("click", () => {
       const app = this.shadowRoot.querySelector(".app");
@@ -651,6 +691,8 @@ class HikGatewayPanel extends HTMLElement {
       btn.addEventListener("click", () => this._setLayout(parseInt(btn.dataset.layout, 10)));
     }
     this._camSearch.addEventListener("input", () => this._filterSidebar());
+    this._pickerClose.addEventListener("click", () => this._closePicker());
+    this._pickerBackdrop.addEventListener("click", (e) => { if (e.target === this._pickerBackdrop) this._closePicker(); });
     this._updateLayoutButtons();
     this._rendered = true;
   }
@@ -666,6 +708,8 @@ class HikGatewayPanel extends HTMLElement {
     try {
       localStorage.setItem("hik_gateway_layout", String(this._layout));
       localStorage.setItem("hik_gateway_quality_prefs", JSON.stringify(this._qualityPrefs));
+      localStorage.setItem("hik_gateway_assignments", JSON.stringify(this._assignments));
+      localStorage.setItem("hik_gateway_single", this._singleChannel || "");
     } catch (e) { /* ignore */ }
   }
 
@@ -696,30 +740,48 @@ class HikGatewayPanel extends HTMLElement {
       const q = a.quality === "main" ? "main" : "sub";
       g.states[q] = st;
     }
-    const list = Array.from(groups.values()).sort((x, y) => (Number(x.channel) || 999) - (Number(y.channel) || 999));
-    return list;
+    return Array.from(groups.values()).sort((x, y) => (Number(x.channel) || 999) - (Number(y.channel) || 999));
+  }
+
+  _group(channel) {
+    return this._channelGroups.find((g) => g.channel === String(channel)) || null;
+  }
+
+  _isGroupOnline(g) {
+    if (!g) return false;
+    return Object.values(g.states).some((st) => st && st.state !== "unavailable" && st.state !== "unknown");
+  }
+
+  _isOffline(entityId) {
+    const st = this._hass && this._hass.states[entityId];
+    if (!st) return true;
+    return st.state === "unavailable" || st.state === "unknown";
   }
 
   _qualityFor(g) {
-    const single = this._layout === 1;
     let q = this._qualityPrefs[g.channel];
-    if (!["sub", "main"].includes(q)) q = single ? "main" : "sub";
+    if (!["sub", "main"].includes(q)) q = this._layout === 1 ? "main" : "sub";
     if (g.states[q]) return q;
     if (g.states.sub) return "sub";
     if (g.states.main) return "main";
     return null;
   }
 
+  _cellChannel(index) {
+    if (this._layout === 1) return index === 0 ? this._singleChannel : null;
+    return this._assignments[index] || null;
+  }
+
   _syncChannels() {
     if (!this._grid || !this._hass) return;
     const groups = this._readChannels();
-    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}`).join("|");
+    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}:${g.name}`).join("|");
     if (key === this._channelsKey) return;
     this._channelsKey = key;
     this._channelGroups = groups;
     this._rebuildSidebar();
-    if (this._focusChannel && !groups.some((g) => g.channel === this._focusChannel)) this._focusChannel = null;
-    this._applyLayout();
+    this._renderGrid();
+    this._updateSubtitle();
   }
 
   _rebuildSidebar() {
@@ -746,15 +808,12 @@ class HikGatewayPanel extends HTMLElement {
       const dot = document.createElement("span");
       dot.className = "cam-dot";
       item.append(arrow, icoSvg || icoWrap, text, idEl, dot);
-      item.addEventListener("click", () => this._openSingle(g.channel));
+      item.addEventListener("click", () => this._assignFromSidebar(g.channel));
+      item.addEventListener("dblclick", (e) => { e.preventDefault(); this._openSingle(g.channel); });
       this._camList.appendChild(item);
       this._sideItems.set(g.channel, { item, dot });
     }
     if (this._sideCount) this._sideCount.textContent = `${this._channelGroups.length}`;
-    if (this._focusChannel) {
-      const info = this._sideItems.get(this._focusChannel);
-      if (info) info.item.classList.add("active");
-    }
     if (this._camSearch && this._camSearch.value) this._filterSidebar();
   }
 
@@ -768,62 +827,58 @@ class HikGatewayPanel extends HTMLElement {
   _stopAllSessions() {
     for (const s of this._sessions.values()) s.stop();
     this._sessions.clear();
-    this._tiles.clear();
-    this._tileByChannel.clear();
   }
 
-  _applyLayout() {
+  _cellsCount() {
+    return this._layout;
+  }
+
+  _renderGrid() {
     if (!this._grid) return;
     this._stopAllSessions();
-    this._offline = new Set();
+    this._cells.clear();
     this._grid.innerHTML = "";
     this._grid.dataset.layout = String(this._layout);
     this._updateLayoutButtons();
-    const groups = this._channelGroups;
-    this._empty.hidden = groups.length > 0;
-    for (const info of this._sideItems.values()) info.item.classList.remove("active");
-    if (this._layout === 1) {
-      if (!this._focusChannel) this._focusChannel = groups.length ? groups[0].channel : null;
-      if (this._focusChannel) {
-        const info = this._sideItems.get(this._focusChannel);
-        if (info) info.item.classList.add("active");
-      }
-    } else {
-      this._focusChannel = null;
+    this._empty.hidden = this._channelGroups.length > 0;
+    this._activeCell = null;
+    for (let i = 0; i < this._layout; i++) {
+      const channel = this._cellChannel(i);
+      const el = this._buildCellElement(i, channel);
+      this._grid.appendChild(el);
     }
-    let visibleCount = 0;
-    for (const g of groups) {
-      const q = this._qualityFor(g);
-      if (!q) continue;
-      const tile = this._createTile(g, q);
-      if (this._layout === 1) {
-        const active = g.channel === this._focusChannel;
-        tile.classList.toggle("active", active);
-        if (active) visibleCount++;
-      } else {
-        visibleCount++;
-      }
-    }
-    if (this._layout > 1) {
-      const extra = Math.max(0, this._layout - visibleCount);
-      for (let i = 0; i < extra; i++) {
-        const cell = document.createElement("div");
-        cell.className = "empty-cell";
-        this._grid.appendChild(cell);
-      }
-    }
-    this._updateSubtitle();
-    this._startVisible();
+    this._updateSidebarHighlight();
+    this._startAllCells();
   }
 
-  _createTile(g, quality) {
-    const st = g.states[quality];
+  _buildCellElement(index, channel) {
+    const g = channel ? this._group(channel) : null;
+    if (g) {
+      const q = this._qualityFor(g);
+      const st = q ? g.states[q] : null;
+      if (st) {
+        const tile = this._createTile(g, q, st, index);
+        this._cells.set(index, { el: tile, channel: g.channel, entityId: st.entity_id, quality: q });
+        return tile;
+      }
+    }
+    const empty = document.createElement("div");
+    empty.className = "empty-cell";
+    empty.dataset.index = String(index);
+    empty.innerHTML = `<div class="empty-inner">${ICON_PLUS}<div class="empty-title">Назначить камеру</div><div class="empty-sub">Ячейка ${index + 1}</div></div>`;
+    empty.addEventListener("click", () => this._selectCell(index, true));
+    this._cells.set(index, { el: empty, channel: null, entityId: null, quality: null });
+    return empty;
+  }
+
+  _createTile(g, quality, st, index) {
     const a = st.attributes || {};
     const entityId = st.entity_id;
     const name = g.name || a.channel_name || a.friendly_name || entityId;
     const model = a.model || g.model || "Hikvision";
     const tile = document.createElement("article");
     tile.className = "tile";
+    tile.dataset.index = String(index);
     tile.dataset.entity = entityId;
     tile.dataset.channel = g.channel;
     tile.dataset.quality = quality;
@@ -879,103 +934,218 @@ class HikGatewayPanel extends HTMLElement {
     btnReload.innerHTML = ICON_RELOAD;
     const btnFocus = document.createElement("button");
     btnFocus.className = "icon-btn act-focus";
-    btnFocus.title = this._layout === 1 ? "Вернуть сетку" : "Развернуть камеру";
+    btnFocus.title = this._layout === 1 ? "Вернуть сетку" : "Открыть 1×1";
     btnFocus.innerHTML = this._layout === 1 ? ICON_COLLAPSE : ICON_EXPAND;
-    actions.append(btnQuality, btnReload, btnFocus);
+    const btnRemove = document.createElement("button");
+    btnRemove.className = "icon-btn danger act-remove";
+    btnRemove.title = "Убрать камеру из ячейки";
+    btnRemove.innerHTML = ICON_CLOSE;
+    actions.append(btnQuality, btnReload, btnFocus, btnRemove);
     foot.append(metaEl, actions);
     tile.append(head, wrap, foot);
 
-    btnQuality.addEventListener("click", (e) => { e.stopPropagation(); this._toggleChannelQuality(g.channel); });
-    btnFocus.addEventListener("click", (e) => { e.stopPropagation(); if (this._layout === 1) this._setLayout(this._prevLayout || 4); else this._openSingle(g.channel); });
-    btnReload.addEventListener("click", (e) => { e.stopPropagation(); this._restartCamera(entityId); });
-    btnRetry.addEventListener("click", (e) => { e.stopPropagation(); this._restartCamera(entityId); });
-    tile.addEventListener("dblclick", () => { if (this._layout === 1) this._setLayout(this._prevLayout || 4); else this._openSingle(g.channel); });
+    const stop = (e) => e.stopPropagation();
+    btnQuality.addEventListener("click", (e) => { stop(e); this._toggleCellQuality(index); });
+    btnReload.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
+    btnFocus.addEventListener("click", (e) => {
+      stop(e);
+      if (this._layout === 1) this._setLayout(this._prevLayout && this._prevLayout !== 1 ? this._prevLayout : 4);
+      else this._openSingle(g.channel);
+    });
+    btnRemove.addEventListener("click", (e) => { stop(e); this._assignCell(index, null); });
+    tile.addEventListener("click", (e) => { e.stopPropagation(); this._selectCell(index, false); });
+    tile.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      if (this._layout !== 1) this._openSingle(g.channel);
+    });
+    // Клики по кнопкам не должны всплывать к tile как выбор ячейки — они и так stopPropagation
+    btnRetry.addEventListener("click", (e) => { e.stopPropagation(); this._restartCell(index); });
 
-    this._grid.appendChild(tile);
-    this._tiles.set(entityId, tile);
-    this._sessions.set(entityId, new StreamSession(this, entityId, tile));
-    this._tileByChannel.set(g.channel, { tile, entityId, quality, group: g });
+    this._sessions.set(index, new StreamSession(this, entityId, tile, index));
     return tile;
   }
 
-  _toggleChannelQuality(channel) {
-    const g = this._channelGroups.find((x) => x.channel === String(channel));
-    if (!g) return;
-    const current = this._tileByChannel.get(String(channel));
-    const curQ = current ? current.quality : this._qualityFor(g);
-    const newQ = curQ === "main" ? "sub" : "main";
-    if (!g.states[newQ]) return;
-    this._qualityPrefs[String(channel)] = newQ;
-    this._savePrefs();
-    if (this._layout === 1 && this._focusChannel !== String(channel)) return;
-    // Пересобираем только эту камеру
-    const old = this._tileByChannel.get(String(channel));
-    if (old) {
-      const s = this._sessions.get(old.entityId);
-      if (s) s.stop();
-      this._sessions.delete(old.entityId);
-      this._tiles.delete(old.entityId);
-      const next = old.tile.nextSibling;
-      old.tile.remove();
-      const newTile = this._createTile(g, newQ);
-      if (next) this._grid.insertBefore(newTile, next);
-      if (this._layout === 1) newTile.classList.toggle("active", g.channel === this._focusChannel);
+  _startCell(index) {
+    const cell = this._cells.get(index);
+    if (!cell || !cell.entityId) return;
+    const s = this._sessions.get(index);
+    if (!s) return;
+    if (this._isOffline(cell.entityId)) {
+      s._setStatus("error", "Не в сети");
+      return;
     }
-    this._startVisible();
+    s.ensureStarted();
   }
 
-  _startVisible() {
-    const visible = new Set();
-    if (this._layout === 1) {
-      const info = this._tileByChannel.get(this._focusChannel);
-      if (info) visible.add(info.entityId);
+  _startAllCells() {
+    for (const index of this._cells.keys()) this._startCell(index);
+  }
+
+  _selectCell(index, openPicker) {
+    this._activeCell = index;
+    for (const [i, cell] of this._cells.entries()) {
+      cell.el.classList.toggle("selected", i === index);
+    }
+    this._updateSidebarHighlight();
+    const cell = this._cells.get(index);
+    if (openPicker && cell && !cell.channel) this._openPicker(index);
+  }
+
+  _updateSidebarHighlight() {
+    const active = this._activeCell != null ? this._cells.get(this._activeCell) : null;
+    const ch = active ? active.channel : null;
+    for (const [channel, info] of this._sideItems.entries()) {
+      info.item.classList.toggle("active", channel === ch);
+    }
+  }
+
+  _firstEmptyIndex() {
+    if (this._layout === 1) return this._singleChannel ? null : 0;
+    for (let i = 0; i < this._layout; i++) if (!this._assignments[i]) return i;
+    return null;
+  }
+
+  _assignCell(index, channel) {
+    if (index == null || index < 0 || index >= this._layout) return;
+    if (this._layout === 1) this._singleChannel = channel ? String(channel) : null;
+    else this._assignments[index] = channel ? String(channel) : null;
+    this._savePrefs();
+    // Пересобираем только эту ячейку
+    const old = this._cells.get(index);
+    const oldSession = this._sessions.get(index);
+    if (oldSession) oldSession.stop();
+    this._sessions.delete(index);
+    this._cells.delete(index);
+    let inserted = null;
+    if (old && old.el && old.el.parentNode === this._grid) {
+      const ref = old.el.nextSibling;
+      old.el.remove();
+      inserted = this._buildCellElement(index, channel || null);
+      this._grid.insertBefore(inserted, ref);
     } else {
-      for (const info of this._tileByChannel.values()) visible.add(info.entityId);
+      inserted = this._buildCellElement(index, channel || null);
+      this._grid.appendChild(inserted);
     }
-    for (const [entityId, session] of this._sessions.entries()) {
-      if (!visible.has(entityId)) {
-        if (session.active) session.stop();
-        if (!this._offline.has(entityId)) session._setStatus("connecting", "Пауза");
-        continue;
+    if (inserted) inserted.classList.toggle("selected", index === this._activeCell);
+    if (channel) {
+      const next = this._firstEmptyIndex();
+      this._activeCell = next != null ? next : null;
+      if (next != null) {
+        for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === next);
       }
-      if (this._offline.has(entityId)) continue;
-      session.ensureStarted();
+      this._startCell(index);
+    } else {
+      this._activeCell = index;
+      for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === index);
     }
+    this._updateSidebarHighlight();
+  }
+
+  _assignFromSidebar(channel) {
+    const g = this._group(channel);
+    if (!g) return;
+    let target = this._activeCell;
+    if (target == null || target >= this._layout) target = this._firstEmptyIndex();
+    if (target == null) target = 0;
+    this._closePicker();
+    this._assignCell(target, channel);
+  }
+
+  _openPicker(index) {
+    this._pickerCell = index;
+    if (!this._pickerTitle || !this._pickerList) return;
+    this._pickerTitle.textContent = `Камера для ячейки ${index + 1}`;
+    this._pickerList.innerHTML = "";
+    if (!this._channelGroups.length) {
+      const d = document.createElement("div");
+      d.className = "picker-empty";
+      d.textContent = "Камеры не найдены";
+      this._pickerList.appendChild(d);
+    } else {
+      for (const g of this._channelGroups) {
+        const btn = document.createElement("button");
+        btn.className = "picker-item";
+        const ico = document.createElement("span");
+        ico.innerHTML = ICON_CAM;
+        const svg = ico.querySelector("svg");
+        if (svg) { svg.classList.add("cam-ico"); svg.style.width = "16px"; svg.style.height = "16px"; svg.style.color = "#8fa9c9"; }
+        const name = document.createElement("span");
+        name.className = "p-name";
+        name.textContent = g.name || `Канал ${g.channel}`;
+        const meta = document.createElement("span");
+        meta.className = "p-meta";
+        meta.textContent = `#${g.channel}`;
+        const dot = document.createElement("span");
+        dot.className = "cam-dot" + (this._isGroupOnline(g) ? " online" : " offline");
+        btn.append(svg || ico, name, meta, dot);
+        btn.addEventListener("click", () => { const idx = this._pickerCell; this._closePicker(); this._assignCell(idx, g.channel); });
+        this._pickerList.appendChild(btn);
+      }
+    }
+    this._pickerBackdrop.hidden = false;
+  }
+
+  _closePicker() {
+    this._pickerCell = null;
+    if (this._pickerBackdrop) this._pickerBackdrop.hidden = true;
+  }
+
+  _openSingle(channel) {
+    const g = this._group(channel);
+    if (!g) return;
+    if (this._layout !== 1) this._prevLayout = this._layout;
+    this._singleChannel = String(channel);
+    this._layout = 1;
+    this._savePrefs();
+    this._closePicker();
+    this._renderGrid();
+    this._updateSubtitle();
+    this._updateStates();
   }
 
   _setLayout(n) {
     if (!LAYOUTS.includes(n)) return;
-    if (n === 1) {
-      if (this._layout !== 1) this._prevLayout = this._layout;
-      if (!this._focusChannel) this._focusChannel = this._channelGroups.length ? this._channelGroups[0].channel : null;
-    } else {
-      this._focusChannel = null;
+    if (n === this._layout) return;
+    if (this._layout !== 1) this._prevLayout = this._layout;
+    if (n === 1 && !this._singleChannel) {
+      this._singleChannel = this._assignments.find(Boolean) || null;
     }
     this._layout = n;
     this._savePrefs();
-    this._applyLayout();
+    this._closePicker();
+    this._renderGrid();
+    this._updateSubtitle();
     this._updateStates();
   }
 
-  _openSingle(channel) {
-    if (!channel) return;
-    if (this._layout !== 1) this._prevLayout = this._layout;
-    this._layout = 1;
-    this._focusChannel = String(channel);
+  _toggleCellQuality(index) {
+    const cell = this._cells.get(index);
+    if (!cell || !cell.channel) return;
+    const g = this._group(cell.channel);
+    if (!g) return;
+    const newQ = cell.quality === "main" ? "sub" : "main";
+    if (!g.states[newQ]) return;
+    this._qualityPrefs[g.channel] = newQ;
     this._savePrefs();
-    this._applyLayout();
-    this._updateStates();
+    const wasSelected = this._activeCell === index;
+    this._assignCell(index, g.channel);
+    if (wasSelected) {
+      // оставляем выбранной ту же ячейку
+      this._activeCell = index;
+      for (const [i, c] of this._cells.entries()) c.el.classList.toggle("selected", i === index);
+      this._updateSidebarHighlight();
+    }
   }
 
-  _restartCamera(entityId) {
-    const s = this._sessions.get(entityId);
+  _restartCell(index) {
+    const s = this._sessions.get(index);
     if (!s) return;
     s.failed = false;
     s.start(true);
   }
 
   _restartAll() {
-    for (const id of this._sessions.keys()) this._restartCamera(id);
+    for (const index of this._sessions.keys()) this._restartCell(index);
   }
 
   _updateSubtitle() {
@@ -987,49 +1157,47 @@ class HikGatewayPanel extends HTMLElement {
   _updateStates() {
     if (!this._rendered || !this._hass) return;
     const groups = this._readChannels();
-    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}`).join("|");
+    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}:${g.name}`).join("|");
     if (key !== this._channelsKey) {
       this._syncChannels();
       return;
     }
-    let online = 0;
-    for (const [channel, info] of this._tileByChannel.entries()) {
-      const g = groups.find((x) => x.channel === channel) || info.group;
-      const st = g.states[info.quality] || (this._hass && this._hass.states[info.entityId]);
-      const avail = !!st && st.state !== "unavailable" && st.state !== "unknown";
-      const tile = info.tile;
-      const s = this._sessions.get(info.entityId);
-      if (st) {
-        const nameEl = tile.querySelector(".cam-name");
-        const a = st.attributes || {};
-        if (nameEl) nameEl.textContent = a.channel_name || a.friendly_name || g.name || info.entityId;
-      }
-      const side = this._sideItems.get(channel);
+    let onlineGroups = 0;
+    for (const g of groups) {
+      const online = this._isGroupOnline(g);
+      if (online) onlineGroups++;
+      const side = this._sideItems.get(g.channel);
       if (side) {
-        side.dot.classList.toggle("online", avail);
-        side.dot.classList.toggle("offline", !avail);
-      }
-      const visible = this._layout !== 1 || channel === this._focusChannel;
-      if (avail) {
-        online++;
-        this._offline.delete(info.entityId);
-        tile.classList.remove("offline");
-        if (visible && s && !s.active && !s.failed) s.ensureStarted();
-      } else {
-        this._offline.add(info.entityId);
-        tile.classList.add("offline");
-        if (s) {
-          if (s.active) s.stop();
-          s._setStatus("error", "Не в сети");
-        }
+        side.dot.classList.toggle("online", online);
+        side.dot.classList.toggle("offline", !online);
       }
     }
-    const total = this._tileByChannel.size;
-    if (this._onlineText) this._onlineText.textContent = `${online} / ${total} онлайн`;
+    for (const [index, cell] of this._cells.entries()) {
+      if (!cell.entityId) continue;
+      const st = this._hass.states[cell.entityId];
+      const offline = this._isOffline(cell.entityId);
+      const tile = cell.el;
+      if (st) {
+        const a = st.attributes || {};
+        const nameEl = tile.querySelector(".cam-name");
+        if (nameEl) nameEl.textContent = a.channel_name || a.friendly_name || cell.channel;
+      }
+      tile.classList.toggle("offline", offline);
+      const s = this._sessions.get(index);
+      if (!s) continue;
+      if (offline) {
+        if (s.active) s.stop();
+        s._setStatus("error", "Не в сети");
+      } else if (!s.active && !s.failed) {
+        s.ensureStarted();
+      }
+    }
+    const total = groups.length;
+    if (this._onlineText) this._onlineText.textContent = `${onlineGroups} / ${total} онлайн`;
     if (this._onlineBadge) {
-      this._onlineBadge.classList.toggle("offline", online === 0 && total > 0);
+      this._onlineBadge.classList.toggle("offline", onlineGroups === 0 && total > 0);
       const dot = this._onlineBadge.querySelector(".dot");
-      if (dot) dot.style.display = online > 0 ? "" : "none";
+      if (dot) dot.style.display = onlineGroups > 0 ? "" : "none";
     }
   }
 }
