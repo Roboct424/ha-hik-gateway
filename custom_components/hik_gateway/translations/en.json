@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hik Gateway — local DVR",
+        "description": "The integration pulls streams and control from the local DVR. No DVR ports need to be exposed: viewing goes through Home Assistant secure HTTPS/WebRTC/HLS.",
+        "data": {
+          "name": "Name",
+          "host": "DVR host/IP (local)",
+          "http_port": "HTTP/ISAPI port (80)",
+          "rtsp_port": "RTSP port (554)",
+          "username": "Username",
+          "password": "Password",
+          "stream_type": "Stream: main or sub"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Hik Gateway is already configured — use Configure"
+    },
+    "error": {
+      "invalid_host": "Invalid DVR host",
+      "invalid_config": "Invalid ports or stream type (main/sub)",
+      "cannot_connect": "Cannot connect to DVR via ISAPI",
+      "invalid_auth": "Invalid username or password",
+      "no_channels": "No online channels found"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hik Gateway — settings",
+        "description": "Saving refreshes channels and their online status from the DVR. Stream type: main — high quality, sub — lighter for remote viewing.",
+        "data": {
+          "name": "Name",
+          "host": "DVR host/IP (local)",
+          "http_port": "HTTP/ISAPI port (80)",
+          "rtsp_port": "RTSP port (554)",
+          "username": "Username",
+          "password": "Password",
+          "stream_type": "Stream: main or sub"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Invalid DVR host",
+      "invalid_config": "Invalid ports or stream type (main/sub)",
+      "cannot_connect": "Cannot connect to DVR via ISAPI",
+      "invalid_auth": "Invalid username or password",
+      "no_channels": "No online channels found"
+    }
+  }
+}
