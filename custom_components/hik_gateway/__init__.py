@@ -7,13 +7,16 @@
 from __future__ import annotations
 
 import logging
+import os
 from datetime import timedelta
 
 import voluptuous as vol
+from aiohttp import web
 
+from homeassistant.components import frontend
+from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
-from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import HikGatewayClient
@@ -21,6 +24,11 @@ from .client import HikGatewayClient
 _LOGGER = logging.getLogger(__name__)
 
 DOMAIN = "hik_gateway"
+PANEL_TAG = "hik-gateway-panel"
+PANEL_URL_PATH = "camera-center"
+PANEL_TITLE = "Центр видеонаблюдения"
+PANEL_JS_PATH = "/hik_gateway/panel.js"
+HLS_JS_PATH = "/hik_gateway/hls.min.js"
 DEFAULTS = {
     "name": "Hik Gateway",
     "host": "192.168.1.123",
@@ -98,8 +106,43 @@ class HikCoordinator(DataUpdateCoordinator[dict[int, bool]]):
             raise UpdateFailed(f"DVR status error: {err}") from err
 
 
+class HikStaticView(HomeAssistantView):
+    requires_auth = False
+    filename = ""
+
+    def __init__(self, url: str, name: str, filename: str) -> None:
+        self.url = url
+        self.name = name
+        self.filename = filename
+
+    async def get(self, request):
+        path = os.path.join(os.path.dirname(__file__), self.filename)
+        if not os.path.isfile(path):
+            return web.Response(status=404, text="not found")
+        return web.FileResponse(path, headers={"Cache-Control": "no-cache"})
+
+
+def _register_panel(hass: HomeAssistant) -> None:
+    config = {
+        "_panel_custom": {
+            "name": PANEL_TAG,
+            "embed_iframe": False,
+            "trust_external": False,
+            "module_url": PANEL_JS_PATH,
+        },
+        "title": PANEL_TITLE,
+    }
+    frontend.async_register_built_in_panel(
+        hass, component_name="custom", sidebar_title=PANEL_TITLE,
+        sidebar_icon="mdi:cctv", frontend_url_path=PANEL_URL_PATH,
+        config=config, require_admin=False, update=True,
+    )
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.data.setdefault(DOMAIN, {})
+    hass.http.register_view(HikStaticView(PANEL_JS_PATH, f"{DOMAIN}:panel_js", "panel.js"))
+    hass.http.register_view(HikStaticView(HLS_JS_PATH, f"{DOMAIN}:hls_js", "hls.min.js"))
 
     async def _ptz_move(call: ServiceCall) -> None:
         entries = hass.data.get(DOMAIN, {}).get("clients") or {}
@@ -148,6 +191,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
     data["coordinator"] = coordinator
     data.setdefault("clients", {})[entry.entry_id] = client
     await hass.config_entries.async_forward_entry_setups(entry, ["camera"])
+    _register_panel(hass)
     return True
 
 
@@ -157,4 +201,6 @@ async def async_unload_entry(hass: HomeAssistant, entry) -> bool:
     (data.get("clients") or {}).pop(entry.entry_id, None)
     for key in ("config", "entry_id", "client", "coordinator"):
         data.pop(key, None)
+    if not (data.get("clients") or {}):
+        frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
     return unload_ok

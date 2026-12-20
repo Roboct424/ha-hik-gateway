@@ -1,0 +1,40 @@
+ptz_move:
+  name: PTZ движение
+  description: Управление PTZ камеры через ISAPI (pan/tilt/zoom от -100 до 100; нули — остановка).
+  fields:
+    channel:
+      name: Канал
+      description: Номер канала регистратора (1–64)
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
+    pan:
+      name: Поворот (pan)
+      description: От -100 (влево) до 100 (вправо)
+      default: 0
+      selector:
+        number:
+          min: -100
+          max: 100
+          mode: slider
+    tilt:
+      name: Наклон (tilt)
+      description: От -100 (вниз) до 100 (вверх)
+      default: 0
+      selector:
+        number:
+          min: -100
+          max: 100
+          mode: slider
+    zoom:
+      name: Зум (zoom)
+      description: От -100 (шире) до 100 (ближе)
+      default: 0
+      selector:
+        number:
+          min: -100
+          max: 100
+          mode: slider

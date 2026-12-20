@@ -86,6 +86,7 @@ class HikCamera(Camera):
     @property
     def extra_state_attributes(self) -> dict:
         return {
+            "integration": DOMAIN,
             "channel": self._channel_id,
             "stream_type": self._cfg.get("stream_type", "main"),
             "model": self._channel.get("model") or None,
