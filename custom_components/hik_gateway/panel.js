@@ -16,96 +16,148 @@ function loadHls() {
   return window.__hikGatewayHlsPromise;
 }
 
+const ICON_CAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9A1.5 1.5 0 0 1 13.5 18h-9A1.5 1.5 0 0 1 3 16.5z"/><path d="m15 10 6-3.5v11L15 14z"/></svg>`;
+const ICON_REFRESH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>`;
+const ICON_GRID = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"/></svg>`;
+const ICON_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`;
+const ICON_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
+const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>`;
+
 const STYLE = `
-  :host { display: block; height: 100%; background: #070b12; color: #e6edf7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  :host { display: block; height: 100%; background: #14181f; color: #d9e1ec; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 13px; }
   * { box-sizing: border-box; }
-  .app { min-height: 100%; display: flex; flex-direction: column; background:
-      radial-gradient(1200px 600px at 80% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
-      radial-gradient(900px 500px at 0% 110%, rgba(59, 130, 246, 0.10), transparent 55%),
-      #070b12; }
-  .topbar { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: rgba(10, 16, 27, 0.86);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
-  .brand { display: flex; align-items: center; gap: 12px; min-width: 220px; flex: 1; }
-  .brand-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; box-shadow: 0 8px 24px rgba(14,165,233,0.35); }
-  .brand-icon svg { width: 23px; height: 23px; }
-  h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
-  .sub { margin-top: 3px; font-size: 12px; color: #8ea3bf; }
-  .meta { display: flex; align-items: center; gap: 12px; }
-  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.28); }
-  .pill.offline { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
-  .clock { text-align: right; line-height: 1.1; }
-  .clock .time { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
-  .clock .date { font-size: 11px; color: #8ea3bf; margin-top: 2px; }
-  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .app { min-height: 100%; height: 100%; display: flex; flex-direction: column; background: #14181f; }
   button { font-family: inherit; cursor: pointer; }
-  .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.22);
-      background: rgba(15, 23, 42, 0.75); color: #dbeafe; font-size: 13px; font-weight: 600; transition: all .15s ease; }
-  .btn:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 116, 144, 0.22); color: #fff; }
-  .btn.active { border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 116, 144, 0.28); color: #fff; }
-  .btn.icon { width: 36px; padding: 0; justify-content: center; font-size: 16px; }
-  .seg { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 2px; border-radius: 10px;
-      border: 1px solid rgba(148,163,184,0.22); background: rgba(15, 23, 42, 0.75); }
-  .seg-btn { height: 30px; padding: 0 10px; border: none; border-radius: 8px; background: transparent; color: #9fb3cc;
-      font-size: 12px; font-weight: 600; transition: all .15s ease; white-space: nowrap; }
-  .seg-btn:hover { color: #e0f2fe; }
-  .seg-btn.active { background: rgba(14, 116, 144, 0.5); color: #e0f2fe; box-shadow: inset 0 0 0 1px rgba(56,189,248,0.25); }
-  .stage { flex: 1; padding: 14px 18px 20px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 10px; }
-  .grid.focused { grid-template-columns: 1fr; }
+
+  /* Верхняя панель */
+  .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 50px; background: #1d232c;
+      border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
+  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1; padding: 7px 0; }
+  .logo { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #2a6fd6; color: #fff; flex: none; }
+  .logo svg { width: 19px; height: 19px; }
+  .app-title { font-size: 15px; font-weight: 600; color: #f0f4fa; letter-spacing: 0.1px; line-height: 1.15; }
+  .app-sub { font-size: 11px; color: #8797ad; margin-top: 2px; }
+  .tb-tabs { display: flex; align-items: stretch; height: 50px; gap: 2px; }
+  .tab { display: inline-flex; align-items: center; padding: 0 14px; font-size: 12.5px; font-weight: 600; color: #8fa0b8; border-bottom: 2px solid transparent; }
+  .tab.active { color: #eaf2fc; border-bottom-color: #3b8ef3; background: rgba(59, 142, 243, 0.08); }
+  .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
+  .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 4px;
+      border: 1px solid #354152; background: #242c37; color: #d3deec; font-size: 12px; font-weight: 600; transition: all .12s ease; }
+  .tb-btn svg { width: 15px; height: 15px; }
+  .tb-btn:hover { background: #2c3745; border-color: #4a5b73; color: #fff; }
+  .tb-btn.active { background: #2a5f9e; border-color: #3b8ef3; color: #fff; }
+  .tb-btn.icon { width: 32px; padding: 0; }
+  .seg { display: inline-flex; align-items: center; height: 32px; border-radius: 4px; border: 1px solid #354152; background: #242c37; padding: 0; overflow: hidden; }
+  .seg-btn { height: 30px; padding: 0 9px; border: none; background: transparent; color: #9bacc2; font-size: 12px; font-weight: 600; }
+  .seg-btn + .seg-btn { border-left: 1px solid #354152; }
+  .seg-btn:hover { color: #eaf1fb; background: #2c3745; }
+  .seg-btn.active { background: #2a6fd6; color: #fff; }
+
+  /* Рабочая область */
+  .workspace { flex: 1; display: flex; min-height: 0; }
+  .sidebar { width: 248px; flex: none; background: #1a2029; border-right: 1px solid #2b3442; display: flex; flex-direction: column; min-height: 0; }
+  .side-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 8px; font-size: 12px; font-weight: 700;
+      color: #aebcd0; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid #2a3341; }
+  .side-count { font-size: 11px; color: #7f90a8; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .side-device { display: flex; align-items: center; gap: 6px; padding: 8px 12px 4px; color: #dbe6f4; font-size: 12.5px; font-weight: 600; }
+  .side-device svg { width: 15px; height: 15px; color: #6ea8ff; }
+  .tree-arrow { color: #7f90a8; font-size: 10px; }
+  .side-search { padding: 6px 10px 8px; }
+  .side-search input { width: 100%; height: 28px; border-radius: 4px; border: 1px solid #303b4b; background: #131820; color: #dbe6f4;
+      padding: 0 8px; font-size: 12px; outline: none; }
+  .side-search input:focus { border-color: #3b8ef3; }
+  .cam-list { flex: 1; overflow: auto; padding: 2px 6px 8px; }
+  .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; }
+  .cam-item:hover { background: #242c38; }
+  .cam-item.active { background: #213a5c; border-left-color: #3b8ef3; }
+  .cam-item .tree-arrow { flex: none; }
+  .cam-item svg.cam-ico { width: 15px; height: 15px; color: #93a6bf; flex: none; }
+  .cam-item.active svg.cam-ico { color: #7fb7ff; }
+  .cam-item-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .cam-item-id { font-size: 10.5px; color: #7689a2; flex: none; }
+  .cam-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; flex: none; }
+  .cam-dot.online { background: #22c55e; box-shadow: 0 0 5px rgba(34,197,94,0.7); }
+  .cam-dot.offline { background: #ef4444; }
+  .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
+
+  /* Сетка */
+  .stage { flex: 1; min-width: 0; min-height: 0; padding: 8px; background: #0e1218; overflow: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 6px; }
+  .grid.focused { grid-template-columns: 1fr; height: 100%; }
   .grid.focused .tile:not(.active) { display: none; }
-  .tile { position: relative; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #0b1423;
-      border: 1px solid rgba(148, 163, 184, 0.2); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4); transition: border-color .15s ease; }
-  .grid:not(.focused) .tile:hover { border-color: rgba(56, 189, 248, 0.55); }
-  .tile.active { border-color: rgba(56, 189, 248, 0.75); box-shadow: 0 0 0 1px rgba(56,189,248,0.25), 0 14px 34px rgba(0,0,0,0.5); }
-  .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px 6px 12px;
-      min-height: 34px; background: #0d1728; border-bottom: 1px solid rgba(148,163,184,0.12); }
-  .cam-name { font-size: 13px; font-weight: 700; color: #e6edf7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .status { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
-      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.25); color: #cbd5e1; }
-  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; }
-  .tile[data-status="live"] .status { color: #86efac; border-color: rgba(34,197,94,0.35); background: rgba(6, 78, 59, 0.55); }
-  .tile[data-status="live"] .status::before { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: pulse 1.8s infinite; }
-  .tile[data-status="connecting"] .status { color: #fcd34d; border-color: rgba(245,158,11,0.35); background: rgba(120, 53, 15, 0.45); }
-  .tile[data-status="connecting"] .status::before { background: #f59e0b; animation: pulse 1s infinite; }
-  .tile[data-status="error"] .status, .tile.offline .status { color: #fca5a5; border-color: rgba(239,68,68,0.35); background: rgba(127, 29, 29, 0.45); }
+  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-height: 0; }
+  .grid:not(.focused) .tile:hover { border-color: #4b5c73; }
+  .tile.active { border-color: #3b8ef3; box-shadow: 0 0 0 1px #3b8ef3; }
+  .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 10px;
+      background: #232b36; border-bottom: 1px solid #2e3948; flex: none; }
+  .cam-name { font-size: 12.5px; font-weight: 600; color: #e8eff9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #9db0c9; }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7d8ea5; }
+  .tile[data-status="live"] .status { color: #6fd08c; }
+  .tile[data-status="live"] .status::before { background: #22c55e; box-shadow: 0 0 5px rgba(34,197,94,0.8); }
+  .tile[data-status="connecting"] .status { color: #e6b85c; }
+  .tile[data-status="connecting"] .status::before { background: #eab308; animation: pulse 1s infinite; }
+  .tile[data-status="error"] .status, .tile.offline .status { color: #f08a8a; }
   .tile[data-status="error"] .status::before, .tile.offline .status::before { background: #ef4444; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-  .video-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; min-height: 0; }
-  .grid.focused .tile.active { height: calc(100vh - 170px); }
+  .video-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; min-height: 0; flex: none; }
+  .grid.focused .tile.active { flex: 1; height: 100%; }
   .grid.focused .tile.active .video-wrap { flex: 1; aspect-ratio: auto; }
   .video { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
   .tile.active .video { object-fit: contain; }
   .tile.offline .video { opacity: 0.2; }
-  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px 5px 12px;
-      min-height: 36px; background: #0a1322; border-top: 1px solid rgba(148,163,184,0.1); }
-  .cam-meta { font-size: 11px; color: #8ea3bf; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tile-actions { display: flex; gap: 5px; flex: none; }
-  .icon-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.72);
-      color: #e2e8f0; display: grid; place-items: center; font-size: 14px; transition: all .15s ease; }
-  .icon-btn:hover { border-color: rgba(56,189,248,0.65); background: rgba(14,116,144,0.4); color: #fff; }
-  .spinner { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      background: rgba(2, 6, 23, 0.55); color: #bae6fd; font-size: 12px; font-weight: 600; pointer-events: none; }
+  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 28px; padding: 0 5px 0 10px;
+      background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
+  .cam-meta { font-size: 10.5px; color: #7f92aa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile-actions { display: flex; gap: 3px; flex: none; }
+  .icon-btn { width: 22px; height: 22px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: #9fb2ca;
+      display: grid; place-items: center; padding: 0; transition: all .12s ease; }
+  .icon-btn svg { width: 13px; height: 13px; }
+  .icon-btn:hover { background: #2c3745; border-color: #415169; color: #fff; }
+  .spinner { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
   .tile[data-status="connecting"] .spinner { display: flex; }
-  .ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(56,189,248,0.22); border-top-color: #38bdf8; animation: spin 0.9s linear infinite; }
+  .ring { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(110,168,255,0.25); border-top-color: #6ea8ff; animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .tile-error { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      background: rgba(2, 6, 23, 0.78); color: #fecaca; font-size: 13px; font-weight: 600; text-align: center; padding: 16px; }
+  .tile-error { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(8, 12, 18, 0.82); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
   .tile[data-status="error"] .tile-error { display: flex; }
-  .tile-error button { height: 32px; padding: 0 13px; border-radius: 9px; border: 1px solid rgba(248,113,113,0.45); background: rgba(127,29,29,0.45); color: #fee2e2; font-weight: 600; font-size: 12px; }
-  .tile-error button:hover { background: rgba(153,27,27,0.65); }
-  .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 80px 20px; color: #8ea3bf; text-align: center; }
-  .empty h2 { margin: 0; color: #dbeafe; font-size: 18px; }
-  .empty code { background: rgba(15,23,42,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; padding: 3px 8px; color: #7dd3fc; }
-  @media (max-width: 760px) {
-    .topbar { padding: 10px 12px; gap: 8px; }
-    .brand { min-width: 100%; }
-    .stage { padding: 10px 8px 16px; }
-    .clock { display: none; }
-    .btn .txt { display: none; }
-    .btn { padding: 0 10px; }
+  .tile-error button { height: 26px; padding: 0 10px; border-radius: 3px; border: 1px solid #6b3a3a; background: #3b2325; color: #ffd9d9; font-size: 11.5px; font-weight: 600; }
+  .tile-error button:hover { background: #4d2c2f; }
+  .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #7f92aa; text-align: center; padding: 40px 16px; }
+  .empty h2 { margin: 0; color: #dbe6f4; font-size: 16px; font-weight: 600; }
+  .empty code { background: #1c2530; border: 1px solid #344154; border-radius: 3px; padding: 2px 6px; color: #7fb7ff; }
+
+  /* Нижняя строка состояния */
+  .statusbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 34px; padding: 0 12px;
+      background: #1d232c; border-top: 1px solid #2c3542; flex: none; flex-wrap: wrap; }
+  .sb-left, .sb-right { display: flex; align-items: center; gap: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #8fdca4; }
+  .pill.offline { color: #f2a2a2; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .sb-sep { width: 1px; height: 16px; background: #354152; }
+  .status-info { font-size: 11.5px; color: #8798af; }
+  .layout-group { display: inline-flex; align-items: center; height: 24px; border: 1px solid #354152; border-radius: 3px; overflow: hidden; background: #242c37; }
+  .layout-btn { width: 28px; height: 22px; border: none; background: transparent; color: #9bacc2; font-size: 11.5px; font-weight: 700; }
+  .layout-btn + .layout-btn { border-left: 1px solid #354152; }
+  .layout-btn:hover { color: #fff; background: #2c3745; }
+  .layout-btn.active { background: #2a6fd6; color: #fff; }
+  .clock { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+  .clock .time { font-size: 13px; font-weight: 600; color: #e6eef9; }
+  .clock .date { font-size: 11px; color: #8596ad; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 190px; }
+    .tb-tabs { display: none; }
+    .clock .date { display: none; }
+  }
+  @media (max-width: 680px) {
+    .sidebar { display: none; }
+    .stage { padding: 5px; }
+    .tb-left { min-width: 0; }
+    .tb-btn .txt { display: none; }
+    .tb-btn { padding: 0 8px; }
+    .status-info { display: none; }
   }
 `;
 
@@ -477,6 +529,7 @@ class HikGatewayPanel extends HTMLElement {
     this._panel = null;
     this._tiles = new Map();
     this._sessions = new Map();
+    this._sideItems = new Map();
     this._offline = new Set();
     this._key = "";
     this._focus = null;
@@ -515,6 +568,7 @@ class HikGatewayPanel extends HTMLElement {
     for (const s of this._sessions.values()) s.stop();
     this._sessions.clear();
     this._tiles.clear();
+    this._sideItems.clear();
     this._offline = new Set();
     this._key = "";
     this._rendered = false;
@@ -525,47 +579,60 @@ class HikGatewayPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <div class="app" tabindex="-1">
-        <header class="topbar">
-          <div class="brand">
-            <div class="brand-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 8.5A2.5 2.5 0 0 1 4.5 6h10A2.5 2.5 0 0 1 17 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-10A2.5 2.5 0 0 1 2 15.5z"/>
-                <path d="m17 10 5-3v10l-5-3z"/>
-              </svg>
-            </div>
+        <header class="titlebar">
+          <div class="tb-left">
+            <div class="logo" aria-hidden="true">${ICON_CAM}</div>
             <div>
-              <h1>Центр видеонаблюдения</h1>
-              <div class="sub" id="subtitle">Hikvision · локальный шлюз</div>
+              <div class="app-title">Центр видеонаблюдения</div>
+              <div class="app-sub" id="subtitle">Hikvision · локальный шлюз</div>
             </div>
           </div>
-          <div class="meta">
-            <span class="pill" id="onlineBadge"><span class="dot"></span><span id="onlineText">0 / 0</span></span>
-            <div class="clock">
-              <div class="time" id="clockTime">--:--:--</div>
-              <div class="date" id="clockDate"></div>
-            </div>
-          </div>
-          <div class="actions">
+          <div class="tb-tabs"><span class="tab active">Живой просмотр</span></div>
+          <div class="tb-right">
             <div class="seg" title="Качество потока">
               <button class="seg-btn" id="qSub" title="Суб-поток 640×360 — легче для сетки">Суб</button>
               <button class="seg-btn" id="qMain" title="Основной поток 2560×1440 — выше качество">Основной</button>
             </div>
-            <button class="btn" id="btnRefresh" title="Перезапустить все потоки"><span>⟳</span><span class="txt">Обновить</span></button>
-            <button class="btn" id="btnGrid" title="Показать все камеры сеткой"><span>▦</span><span class="txt">Сетка</span></button>
-            <button class="btn icon" id="btnFs" title="Во весь экран">⛶</button>
+            <button class="tb-btn" id="btnRefresh" title="Перезапустить все потоки">${ICON_REFRESH}<span class="txt">Обновить</span></button>
+            <button class="tb-btn" id="btnGrid" title="Показать все камеры сеткой">${ICON_GRID}<span class="txt">Сетка</span></button>
+            <button class="tb-btn icon" id="btnFs" title="Во весь экран">${ICON_FS}</button>
           </div>
         </header>
-        <main class="stage">
-          <div class="grid" id="grid"></div>
-          <div class="empty" id="empty" hidden>
-            <h2>Камеры не найдены</h2>
-            <div>Проверьте интеграцию <code>Hik Gateway</code> в Настройки → Устройства и службы.</div>
+        <div class="workspace">
+          <aside class="sidebar">
+            <div class="side-head"><span>Устройства</span><span class="side-count" id="sideCount"></span></div>
+            <div class="side-device"><span class="tree-arrow">▾</span>${ICON_CAM}<span>Регистратор</span></div>
+            <div class="side-search"><input id="camSearch" type="search" placeholder="Поиск камеры…" autocomplete="off"></div>
+            <div class="cam-list" id="camList"></div>
+            <div class="side-foot">Hik Gateway · локальный доступ</div>
+          </aside>
+          <main class="stage">
+            <div class="grid" id="grid"></div>
+            <div class="empty" id="empty" hidden>
+              <h2>Камеры не найдены</h2>
+              <div>Проверьте интеграцию <code>Hik Gateway</code> в Настройки → Устройства и службы.</div>
+            </div>
+          </main>
+        </div>
+        <footer class="statusbar">
+          <div class="sb-left">
+            <span class="pill" id="onlineBadge"><span class="dot"></span><span id="onlineText">0 / 0</span></span>
+            <span class="sb-sep"></span>
+            <span class="status-info" id="statusInfo">Hikvision · локальный шлюз</span>
           </div>
-        </main>
+          <div class="sb-right">
+            <div class="layout-group" title="Раскладка">
+              <button class="layout-btn" id="lay1" title="Одна камера">1</button>
+              <button class="layout-btn active" id="lay4" title="Сетка 2×2">4</button>
+            </div>
+            <div class="clock"><span class="time" id="clockTime">--:--:--</span><span class="date" id="clockDate"></span></div>
+          </div>
+        </footer>
       </div>`;
     this._grid = this.shadowRoot.getElementById("grid");
     this._empty = this.shadowRoot.getElementById("empty");
     this._subtitle = this.shadowRoot.getElementById("subtitle");
+    this._statusInfo = this.shadowRoot.getElementById("statusInfo");
     this._onlineBadge = this.shadowRoot.getElementById("onlineBadge");
     this._onlineText = this.shadowRoot.getElementById("onlineText");
     this._clockTime = this.shadowRoot.getElementById("clockTime");
@@ -574,24 +641,38 @@ class HikGatewayPanel extends HTMLElement {
     this._btnRefresh = this.shadowRoot.getElementById("btnRefresh");
     this._qSub = this.shadowRoot.getElementById("qSub");
     this._qMain = this.shadowRoot.getElementById("qMain");
-    const btnFs = this.shadowRoot.getElementById("btnFs");
+    this._btnFs = this.shadowRoot.getElementById("btnFs");
+    this._camList = this.shadowRoot.getElementById("camList");
+    this._camSearch = this.shadowRoot.getElementById("camSearch");
+    this._sideCount = this.shadowRoot.getElementById("sideCount");
+    this._lay1 = this.shadowRoot.getElementById("lay1");
+    this._lay4 = this.shadowRoot.getElementById("lay4");
     this._btnRefresh.addEventListener("click", () => this._restartAll());
     this._btnGrid.addEventListener("click", () => this._setFocus(null));
     this._qSub.addEventListener("click", () => this._setQuality("sub"));
     this._qMain.addEventListener("click", () => this._setQuality("main"));
-    btnFs.addEventListener("click", () => {
+    this._btnFs.addEventListener("click", () => {
       const app = this.shadowRoot.querySelector(".app");
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else if (app && app.requestFullscreen) app.requestFullscreen().catch(() => {});
     });
+    this._lay1.addEventListener("click", () => this._focusFirstOrSelected());
+    this._lay4.addEventListener("click", () => this._setFocus(null));
+    this._camSearch.addEventListener("input", () => this._filterSidebar());
     this._updateQualityButtons();
-    this._btnGrid.classList.add("active");
+    this._updateLayoutButtons();
     this._rendered = true;
   }
 
   _updateQualityButtons() {
     if (this._qSub) this._qSub.classList.toggle("active", this._quality === "sub");
     if (this._qMain) this._qMain.classList.toggle("active", this._quality === "main");
+  }
+
+  _updateLayoutButtons() {
+    if (this._lay1) this._lay1.classList.toggle("active", !!this._focus);
+    if (this._lay4) this._lay4.classList.toggle("active", !this._focus);
+    if (this._btnGrid) this._btnGrid.classList.toggle("active", !this._focus);
   }
 
   _setQuality(q) {
@@ -605,12 +686,18 @@ class HikGatewayPanel extends HTMLElement {
     this._updateStates();
   }
 
+  _focusFirstOrSelected() {
+    if (this._focus) return;
+    const ids = Array.from(this._tiles.keys());
+    if (ids.length) this._setFocus(ids[0]);
+  }
+
   _startClock() {
     const tick = () => {
       if (!this._clockTime) return;
       const now = new Date();
       this._clockTime.textContent = now.toLocaleTimeString("ru-RU");
-      this._clockDate.textContent = now.toLocaleDateString("ru-RU", { weekday: "short", day: "2-digit", month: "long" });
+      if (this._clockDate) this._clockDate.textContent = now.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
     };
     tick();
     this._clockTimer = setInterval(tick, 1000);
@@ -636,7 +723,6 @@ class HikGatewayPanel extends HTMLElement {
       }
       const q = a.quality === "main" ? "main" : "sub";
       g.states[q] = st;
-      if (!g.name && a.friendly_name) g.name = a.friendly_name;
     }
     const list = Array.from(groups.values()).sort((x, y) => {
       const cx = Number(x.channel) || 999;
@@ -670,14 +756,62 @@ class HikGatewayPanel extends HTMLElement {
     for (const s of this._sessions.values()) s.stop();
     this._sessions.clear();
     this._tiles.clear();
+    this._sideItems.clear();
     this._offline = new Set();
     this._focus = null;
     this._grid.innerHTML = "";
+    this._camList.innerHTML = "";
     this._grid.classList.remove("focused");
-    this._btnGrid.classList.add("active");
+    this._updateLayoutButtons();
     this._empty.hidden = channels.length > 0;
-    for (const ch of channels) this._createTile(ch);
+    for (const ch of channels) {
+      this._createSideItem(ch);
+      this._createTile(ch);
+    }
+    if (this._camSearch && this._camSearch.value) this._filterSidebar();
     this._updateSubtitle(channels);
+    if (this._sideCount) this._sideCount.textContent = `${channels.length}`;
+  }
+
+  _createSideItem(ch) {
+    const st = ch.state;
+    const a = st.attributes || {};
+    const entityId = st.entity_id;
+    const name = ch.name || a.channel_name || a.friendly_name || entityId;
+    const item = document.createElement("div");
+    item.className = "cam-item";
+    item.dataset.entity = entityId;
+    item.dataset.name = name.toLowerCase();
+    const arrow = document.createElement("span");
+    arrow.className = "tree-arrow";
+    arrow.textContent = "▸";
+    const ico = document.createElement("span");
+    ico.innerHTML = ICON_CAM;
+    ico.className = "cam-ico-wrap";
+    const icoSvg = ico.querySelector("svg");
+    if (icoSvg) icoSvg.classList.add("cam-ico");
+    const text = document.createElement("span");
+    text.className = "cam-item-text";
+    text.textContent = name;
+    const idEl = document.createElement("span");
+    idEl.className = "cam-item-id";
+    idEl.textContent = `#${ch.channel}`;
+    const dot = document.createElement("span");
+    dot.className = "cam-dot";
+    item.append(arrow, icoSvg || ico, text, idEl, dot);
+    item.addEventListener("click", () => {
+      if (this._focus === entityId) this._setFocus(null);
+      else this._setFocus(entityId);
+    });
+    this._camList.appendChild(item);
+    this._sideItems.set(entityId, { item, dot });
+  }
+
+  _filterSidebar() {
+    const q = (this._camSearch && this._camSearch.value || "").trim().toLowerCase();
+    for (const { item } of this._sideItems.values()) {
+      item.style.display = (!q || (item.dataset.name || "").includes(q)) ? "" : "none";
+    }
   }
 
   _createTile(ch) {
@@ -735,11 +869,11 @@ class HikGatewayPanel extends HTMLElement {
     const btnReload = document.createElement("button");
     btnReload.className = "icon-btn act-reload";
     btnReload.title = "Перезапустить поток";
-    btnReload.textContent = "⟳";
+    btnReload.innerHTML = ICON_RELOAD;
     const btnFocus = document.createElement("button");
     btnFocus.className = "icon-btn act-focus";
     btnFocus.title = "Развернуть / свернуть";
-    btnFocus.textContent = "⛶";
+    btnFocus.innerHTML = ICON_EXPAND;
     actions.append(btnReload, btnFocus);
     foot.append(metaEl, actions);
 
@@ -759,8 +893,9 @@ class HikGatewayPanel extends HTMLElement {
     const prev = this._focus;
     this._focus = entityId || null;
     for (const [id, tile] of this._tiles.entries()) tile.classList.toggle("active", id === this._focus);
+    for (const [id, info] of this._sideItems.entries()) info.item.classList.toggle("active", id === this._focus);
     if (this._grid) this._grid.classList.toggle("focused", !!this._focus);
-    if (this._btnGrid) this._btnGrid.classList.toggle("active", !this._focus);
+    this._updateLayoutButtons();
     if (this._focus) {
       for (const [id, s] of this._sessions.entries()) {
         if (id !== this._focus) {
@@ -768,6 +903,12 @@ class HikGatewayPanel extends HTMLElement {
           if (!this._offline.has(id)) s._setStatus("connecting", "Пауза");
           else s._setStatus("error", "Не в сети");
         }
+      }
+      const s = this._sessions.get(this._focus);
+      if (s && !s.active && !s.failed) {
+        this._offline.delete(this._focus);
+        s._setStatus("connecting", "Подключение…");
+        s.ensureStarted();
       }
     } else if (prev) {
       for (const [id, s] of this._sessions.entries()) {
@@ -797,6 +938,7 @@ class HikGatewayPanel extends HTMLElement {
     const shown = channels.length ? channels[0].quality : this._quality;
     const stream = shown === "main" ? "основной поток" : "суб-поток";
     this._subtitle.textContent = `Hikvision · ${channels.length} камер · ${stream}`;
+    if (this._statusInfo) this._statusInfo.textContent = `Hikvision DS-N208P(C) · ${stream}`;
   }
 
   _updateStates() {
@@ -817,17 +959,26 @@ class HikGatewayPanel extends HTMLElement {
         const a = st.attributes || {};
         if (nameEl) nameEl.textContent = a.channel_name || a.friendly_name || id;
       }
+      const side = this._sideItems.get(id);
+      if (side) {
+        side.dot.classList.toggle("online", avail);
+        side.dot.classList.toggle("offline", !avail);
+      }
       if (avail) {
         online++;
         this._offline.delete(id);
         tile.classList.remove("offline");
-        if (s && !s.active && !s.failed) s.ensureStarted();
+        if (s && !s.active && !s.failed) {
+          if (!this._focus || this._focus === id) s.ensureStarted();
+        }
       } else {
         this._offline.add(id);
         tile.classList.add("offline");
         if (s) {
-          if (s.active) s.stop();
-          if (tile.dataset.status !== "error") {
+          if (s.active) {
+            s.stop();
+            s._setStatus("error", "Не в сети");
+          } else if (tile.dataset.status !== "error") {
             s.stop();
             s._setStatus("error", "Не в сети");
           } else {
