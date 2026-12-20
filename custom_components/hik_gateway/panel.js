@@ -29,6 +29,7 @@ const STYLE = `
   :host { display: block; height: 100%; overflow: hidden; background: #14181f; color: #d9e1ec; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 13px; }
   * { box-sizing: border-box; }
   .app { height: 100%; overflow: hidden; display: flex; flex-direction: column; background: #14181f; }
+  .app:fullscreen { width: 100vw; height: 100vh; }
   button { font-family: inherit; cursor: pointer; }
 
   .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 48px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
@@ -212,7 +213,7 @@ class StreamSession {
   _setStatus(kind, text) {
     this.tile.dataset.status = kind;
     if (this.statusEl) this.statusEl.textContent = text;
-    if (this.connText && kind === "connecting") this.connText.textContent = text === "Пауза" ? "Пауза" : "Подключение…";
+    if (this.connText && kind === "connecting") this.connText.textContent = text;
   }
 
   _setLive() {
@@ -221,15 +222,20 @@ class StreamSession {
 
   _fail(reason) {
     this.failed = true;
-    this._setStatus("error", "Нет потока");
-    if (reason) {
-      const s = String(reason);
-      let text = s.slice(0, 80);
-      if (/codec|bufferAddCodec|not supported/i.test(s)) text = "кодек не поддерживается браузером";
-      else if (/timeout|timed out|time out/i.test(s)) text = "таймаут загрузки потока";
-      this.panel._showToast("Не удалось загрузить поток: " + text);
+    this._setStatus("connecting", "Переподключение…");
+    const now = Date.now();
+    if (!this._lastToastTs || now - this._lastToastTs > 30000) {
+      this._lastToastTs = now;
+      let text = "поток недоступен";
+      if (reason) {
+        const s = String(reason);
+        if (/codec|bufferAddCodec|not supported/i.test(s)) text = "кодек не поддерживается браузером";
+        else if (/timeout|timed out|time out/i.test(s)) text = "таймаут загрузки потока";
+        else text = s.slice(0, 70);
+      }
+      this.panel._showToast("Поток недоступен (" + text + ") — переподключение…", 4500);
     }
-    this._scheduleRetry(15000);
+    this._scheduleRetry(4000);
   }
 
   _scheduleRetry(delayMs) {
@@ -263,7 +269,7 @@ class StreamSession {
         this._stalledSince = Date.now();
         return;
       }
-      if (Date.now() - this._stalledSince > 8000) {
+      if (Date.now() - this._stalledSince > 5000) {
         this._stalledSince = 0;
         this._forceHls = true;
         this.start(true);
@@ -514,6 +520,9 @@ class StreamSession {
           levelLoadingMaxRetry: 6,
           fragLoadingMaxRetry: 6,
           startFragPrefetch: true,
+          liveSyncDurationCount: 2,
+          liveMaxLatencyDurationCount: 4,
+          maxLiveSyncPlaybackRate: 1.5,
         });
         this.hls = hls;
         hls.on(Hls.Events.ERROR, (_ev, data) => {
@@ -592,7 +601,15 @@ class HikGatewayPanel extends HTMLElement {
       if (e.key !== "Escape") return;
       if (this._pickerCell != null) this._closePicker();
     };
+    this._onResize = () => this._fitHeight();
     this._rendered = false;
+  }
+
+  _fitHeight() {
+    if (!this.isConnected) return;
+    const top = Math.max(0, Math.round(this.getBoundingClientRect().top));
+    const h = Math.max(320, Math.round(window.innerHeight - top));
+    this.style.height = h + "px";
   }
 
   set hass(hass) {
@@ -608,8 +625,12 @@ class HikGatewayPanel extends HTMLElement {
 
   connectedCallback() {
     this._render();
+    this._fitHeight();
     this._startClock();
     window.addEventListener("keydown", this._onKey);
+    window.addEventListener("resize", this._onResize);
+    setTimeout(() => this._fitHeight(), 120);
+    setTimeout(() => this._fitHeight(), 600);
     this._syncChannels();
     this._updateStates();
   }
@@ -618,6 +639,7 @@ class HikGatewayPanel extends HTMLElement {
     if (this._clockTimer) { clearInterval(this._clockTimer); this._clockTimer = null; }
     if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = null; }
     window.removeEventListener("keydown", this._onKey);
+    window.removeEventListener("resize", this._onResize);
     this._stopAllSessions();
     this._cells.clear();
     this._sideItems.clear();
