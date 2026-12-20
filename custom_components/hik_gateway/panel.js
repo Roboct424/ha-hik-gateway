@@ -72,24 +72,29 @@ const STYLE = `
   .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
 
   .stage { flex: 1; min-width: 0; min-height: 0; padding: 6px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
-  .grid { display: grid; gap: 4px; flex: 1; min-height: 0; height: 100%; align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
+  .grid { display: grid; gap: 2px; flex: 1; min-height: 0; height: 100%; align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
   .grid[data-layout="1"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .grid[data-layout="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
   .grid[data-layout="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
   .grid[data-layout="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
   .grid[data-layout="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
-  .tile { display: flex; flex-direction: column; background: #1b212b; border: 1px solid #303a48; border-radius: 2px; overflow: hidden; min-width: 0; min-height: 0; height: 100%; cursor: pointer; }
-  .tile:hover { border-color: #4b5c73; }
-  .tile.selected { border-color: #3b8ef3; box-shadow: 0 0 0 1px #3b8ef3; }
-  .empty-cell { height: 100%; background: #10151d; border: 1px dashed #2c3849; border-radius: 2px; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; min-height: 0; }
+  .tile { position: relative; background: #000; overflow: hidden; min-width: 0; min-height: 0; height: 100%; cursor: pointer; }
+  .tile.selected { box-shadow: inset 0 0 0 2px #3b8ef3; }
+  .empty-cell { height: 100%; background: #10151d; border: 1px dashed #2c3849; border-radius: 0; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; min-height: 0; }
   .empty-cell:hover { border-color: #3b8ef3; background: #131c28; color: #bcd4f2; }
   .empty-cell.selected { border-color: #3b8ef3; border-style: solid; box-shadow: inset 0 0 0 1px rgba(59,142,243,0.35); }
   .empty-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; }
   .empty-inner svg { width: 26px; height: 26px; opacity: 0.75; }
   .empty-title { font-size: 12.5px; font-weight: 600; }
   .empty-sub { font-size: 10.5px; color: #63758c; }
-  .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 26px; padding: 0 8px 0 9px; background: #232b36; border-bottom: 1px solid #2e3948; flex: none; }
-  .cam-name { font-size: 12px; font-weight: 600; color: #e8eff9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .overlay-top, .overlay-bottom { position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease; }
+  .overlay-top { top: 0; padding: 6px 10px 14px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0)); }
+  .overlay-bottom { bottom: 0; padding: 22px 6px 5px 10px; background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0)); }
+  .tile:hover .overlay-top, .tile:hover .overlay-bottom,
+  .tile.selected .overlay-top, .tile.selected .overlay-bottom,
+  .tile:focus-within .overlay-top, .tile:focus-within .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
+  .cam-name { font-size: 12px; font-weight: 600; color: #f0f5fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
   .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #9db0c9; }
   .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7d8ea5; }
   .tile[data-status="live"] .status { color: #6fd08c; }
@@ -99,11 +104,10 @@ const STYLE = `
   .tile[data-status="error"] .status, .tile.offline .status { color: #f08a8a; }
   .tile[data-status="error"] .status::before, .tile.offline .status::before { background: #ef4444; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-  .video-wrap { position: relative; background: #000; overflow: hidden; min-height: 0; flex: 1; }
+  .tile .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; }
   .video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
   .tile.offline .video { opacity: 0.2; }
-  .tile-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 27px; padding: 0 3px 0 9px; background: #1b222c; border-top: 1px solid #2a3442; flex: none; }
-  .cam-meta { font-size: 10.5px; color: #7f92aa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cam-meta { font-size: 10.5px; color: #b8c9df; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
   .tile-actions { display: flex; align-items: center; gap: 3px; flex: none; }
   .quality-btn { height: 20px; padding: 0 6px; border-radius: 3px; border: 1px solid #354152; background: #242c37; color: #b9cbe3; font-size: 10px; font-weight: 700; white-space: nowrap; }
   .quality-btn:hover { background: #2c3a4c; border-color: #4b5c73; color: #fff; }
@@ -112,11 +116,11 @@ const STYLE = `
   .icon-btn svg { width: 13px; height: 13px; }
   .icon-btn:hover { background: #2c3745; border-color: #415169; color: #fff; }
   .icon-btn.danger:hover { background: #4a2528; border-color: #7a3c42; color: #ffd7d7; }
-  .spinner { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
+  .spinner { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
   .tile[data-status="connecting"] .spinner { display: flex; }
   .ring { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(110,168,255,0.25); border-top-color: #6ea8ff; animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .tile-error { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.82); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
+  .tile-error { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.82); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
   .tile[data-status="error"] .tile-error { display: flex; }
   .tile-error button { height: 26px; padding: 0 10px; border-radius: 3px; border: 1px solid #6b3a3a; background: #3b2325; color: #ffd9d9; font-size: 11.5px; font-weight: 600; }
   .tile-error button:hover { background: #4d2c2f; }
@@ -218,7 +222,6 @@ class StreamSession {
   _fail(reason) {
     this.failed = true;
     this._setStatus("error", "Нет потока");
-    if (this.panel._maybeFallbackQuality(this.cellIndex, this.entityId)) return;
     if (reason) {
       const s = String(reason);
       let text = s.slice(0, 80);
@@ -226,7 +229,7 @@ class StreamSession {
       else if (/timeout|timed out|time out/i.test(s)) text = "таймаут загрузки потока";
       this.panel._showToast("Не удалось загрузить поток: " + text);
     }
-    this._scheduleRetry();
+    this._scheduleRetry(15000);
   }
 
   _scheduleRetry(delayMs) {
@@ -499,17 +502,17 @@ class StreamSession {
           clearTimeout(timer);
           if (err) reject(err); else resolve();
         };
-        const timer = setTimeout(() => finish(new Error("hls timeout")), 30000);
+        const timer = setTimeout(() => finish(new Error("hls timeout")), 60000);
         const hls = new Hls({
           lowLatencyMode: true,
           backBufferLength: 30,
           enableWorker: true,
-          manifestLoadingTimeOut: 30000,
-          levelLoadingTimeOut: 30000,
-          fragLoadingTimeOut: 30000,
-          manifestLoadingMaxRetry: 4,
-          levelLoadingMaxRetry: 4,
-          fragLoadingMaxRetry: 4,
+          manifestLoadingTimeOut: 60000,
+          levelLoadingTimeOut: 60000,
+          fragLoadingTimeOut: 60000,
+          manifestLoadingMaxRetry: 6,
+          levelLoadingMaxRetry: 6,
+          fragLoadingMaxRetry: 6,
           startFragPrefetch: true,
         });
         this.hls = hls;
@@ -536,7 +539,7 @@ class StreamSession {
           clearTimeout(timer);
           if (err) reject(err); else resolve();
         };
-        const timer = setTimeout(() => finish(new Error("hls timeout")), 30000);
+        const timer = setTimeout(() => finish(new Error("hls timeout")), 60000);
         this.video.addEventListener("playing", () => {
           if (token !== this._token) return finish(new Error("cancelled"));
           this._setLive();
@@ -726,24 +729,6 @@ class HikGatewayPanel extends HTMLElement {
     }, ms || 6000);
   }
 
-  _maybeFallbackQuality(cellIndex, entityId) {
-    const cell = this._cells.get(cellIndex);
-    if (!cell || cell.entityId !== entityId || cell.quality !== "main") return false;
-    const g = this._group(cell.channel);
-    if (!g || !g.states.sub) return false;
-    const wasSelected = this._activeCell === cellIndex;
-    this._qualityPrefs[cell.channel] = "sub";
-    this._savePrefs();
-    this._showToast("Основной поток не загрузился — включён суб-поток");
-    this._assignCell(cellIndex, cell.channel);
-    if (wasSelected) {
-      this._activeCell = cellIndex;
-      for (const [i, c] of this._cells.entries()) c.el.classList.toggle("selected", i === cellIndex);
-      this._updateSidebarHighlight();
-    }
-    return true;
-  }
-
   _updateLayoutButtons() {
     if (!this._layoutBtns) return;
     for (const btn of this._layoutBtns) {
@@ -931,15 +916,15 @@ class HikGatewayPanel extends HTMLElement {
     tile.dataset.quality = quality;
     tile.dataset.status = "connecting";
 
-    const head = document.createElement("header");
-    head.className = "tile-head";
+    const top = document.createElement("div");
+    top.className = "overlay-top";
     const nameEl = document.createElement("div");
     nameEl.className = "cam-name";
     nameEl.textContent = name;
     const statusEl = document.createElement("div");
     statusEl.className = "status";
     statusEl.textContent = "Подключение";
-    head.append(nameEl, statusEl);
+    top.append(nameEl, statusEl);
 
     const wrap = document.createElement("div");
     wrap.className = "video-wrap";
@@ -961,10 +946,9 @@ class HikGatewayPanel extends HTMLElement {
     btnRetry.className = "retry";
     btnRetry.textContent = "Повторить";
     errBox.append(errText, btnRetry);
-    wrap.append(video, spinner, errBox);
 
-    const foot = document.createElement("footer");
-    foot.className = "tile-foot";
+    const bottom = document.createElement("div");
+    bottom.className = "overlay-bottom";
     const metaEl = document.createElement("div");
     metaEl.className = "cam-meta";
     metaEl.textContent = [model, `канал ${g.channel}`].filter(Boolean).join(" · ");
@@ -988,8 +972,9 @@ class HikGatewayPanel extends HTMLElement {
     btnRemove.title = "Убрать камеру из ячейки";
     btnRemove.innerHTML = ICON_CLOSE;
     actions.append(btnQuality, btnReload, btnFocus, btnRemove);
-    foot.append(metaEl, actions);
-    tile.append(head, wrap, foot);
+    bottom.append(metaEl, actions);
+    wrap.append(video, spinner, errBox, top, bottom);
+    tile.append(wrap);
 
     const stop = (e) => e.stopPropagation();
     btnQuality.addEventListener("click", (e) => { stop(e); this._toggleCellQuality(index); });
