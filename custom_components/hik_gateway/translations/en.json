@@ -16,7 +16,7 @@
       }
     },
     "abort": {
-      "already_configured": "Hik Gateway is already configured — use Configure"
+      "already_configured": "This DVR is already added"
     },
     "error": {
       "invalid_host": "Invalid DVR host",

@@ -102,13 +102,18 @@ class HikGatewayConfigFlow(ConfigFlow, domain=DOMAIN):
         return HikGatewayOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if self._async_current_entries():
-            return self.async_abort(reason="already_configured")
         errors: dict[str, str] = {}
         data = dict(DEFAULTS)
         if user_input is not None:
             parsed, errors = await _validate(self.hass, user_input)
             if not errors and parsed:
+                for entry in self._async_current_entries():
+                    d = entry.data or {}
+                    if (d.get("host") == parsed["host"]
+                            and int(d.get("http_port", 80)) == int(parsed["http_port"])):
+                        return self.async_abort(reason="already_configured")
+                await self.async_set_unique_id(f"{parsed['host']}:{parsed['http_port']}")
+                self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=parsed["name"], data=parsed)
             data.update(user_input)
         schema = probatio.Schema({

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import datetime
 import hashlib
 import logging
 import os
@@ -9,8 +10,9 @@ import re
 import secrets
 import shutil
 import time
+import uuid
 import xml.etree.ElementTree as ET
-from urllib.parse import quote, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from aiohttp import ClientTimeout
 
@@ -178,6 +180,145 @@ class HikGatewayClient:
             if cid is not None:
                 out[cid] = online
         return out
+
+    async def async_search_recordings(self, channel_id: int, date_str: str, tz) -> list[dict]:
+        try:
+            y, m, d = (int(x) for x in date_str.split("-"))
+            start = datetime.datetime(y, m, d, 0, 0, 0, tzinfo=tz)
+        except Exception as err:  # noqa: BLE001
+            raise ValueError("bad date") from err
+        end = start + datetime.timedelta(days=1) - datetime.timedelta(seconds=1)
+        track = f"{int(channel_id)}01"
+        search_id = str(uuid.uuid4())
+        all_matches: list[dict] = []
+        position = 0
+        for _page in range(5):
+            xml = (
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                "<CMSearchDescription>"
+                f"<searchID>{search_id}</searchID>"
+                f"<trackList><trackID>{track}</trackID></trackList>"
+                f"<timeSpanList><timeSpan><startTime>{start.isoformat()}</startTime>"
+                f"<endTime>{end.isoformat()}</endTime></timeSpan></timeSpanList>"
+                "<maxResults>100</maxResults>"
+                f"<searchResultPostion>{position}</searchResultPostion>"
+                "<metadataList><metadataDescriptor>//recordType.meta.std-cgi.com</metadataDescriptor></metadataList>"
+                "</CMSearchDescription>"
+            ).encode("utf-8")
+            resp = await self._request(
+                "POST", "/ISAPI/ContentMgmt/search", data=xml,
+                headers={"Content-Type": "application/xml"},
+            )
+            try:
+                body = await resp.read()
+                status = resp.status
+            finally:
+                resp.release()
+            if status == 401:
+                raise PermissionError("invalid_auth")
+            if status != 200:
+                raise RuntimeError(f"ISAPI search HTTP {status}")
+            root = ET.fromstring(body)
+            status_strg = ""
+            num = 0
+            matches: list[dict] = []
+            for el in root:
+                tag = _strip(el.tag)
+                if tag == "responseStatusStrg":
+                    status_strg = (el.text or "").strip()
+                elif tag == "numOfMatches":
+                    try:
+                        num = int(el.text or 0)
+                    except ValueError:
+                        num = 0
+                elif tag == "matchList":
+                    for item_el in el:
+                        if _strip(item_el.tag) != "searchMatchItem":
+                            continue
+                        item = {"track": "", "start": "", "end": "", "uri": ""}
+                        for ch in item_el:
+                            t = _strip(ch.tag)
+                            if t == "trackID":
+                                item["track"] = (ch.text or "").strip()
+                            elif t == "timeSpan":
+                                for c2 in ch:
+                                    t2 = _strip(c2.tag)
+                                    if t2 == "startTime":
+                                        item["start"] = (c2.text or "").strip()
+                                    elif t2 == "endTime":
+                                        item["end"] = (c2.text or "").strip()
+                            elif t == "mediaSegmentDescriptor":
+                                for c2 in ch:
+                                    if _strip(c2.tag) == "playbackURI":
+                                        item["uri"] = (c2.text or "").strip()
+                        qs = parse_qs(urlparse(item["uri"]).query)
+                        item["name"] = (qs.get("name") or [""])[0]
+                        item["size"] = (qs.get("size") or [""])[0]
+                        item["start_hik"] = (qs.get("starttime") or [""])[0]
+                        item["end_hik"] = (qs.get("endtime") or [""])[0]
+                        matches.append(item)
+            all_matches.extend(matches)
+            if status_strg != "MORE" or not matches or len(all_matches) >= num:
+                break
+            position += len(matches)
+
+        def _key(it):
+            try:
+                return datetime.datetime.fromisoformat(it["start"].replace("Z", "+00:00"))
+            except Exception:  # noqa: BLE001
+                return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+
+        all_matches.sort(key=_key)
+        return all_matches
+
+    async def async_open_download(self, playback_uri: str):
+        uri_xml = playback_uri.replace("&", "&amp;")
+        dl_xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            f"<downloadRequest><playbackURI>{uri_xml}</playbackURI></downloadRequest>"
+        ).encode("utf-8")
+        return await self._request(
+            "POST", "/ISAPI/ContentMgmt/download", data=dl_xml,
+            headers={"Content-Type": "application/xml"},
+            timeout=ClientTimeout(total=None, sock_connect=15, sock_read=60),
+        )
+
+    async def async_get_stream_info(self, channel_id: int, stream: str) -> dict:
+        xml = await self.async_get_stream_config(channel_id, stream)
+        root = ET.fromstring(xml)
+        info: dict = {"codec": "", "width": None, "height": None, "bitrate": None, "fps": None}
+        for el in root.iter():
+            t = _strip(el.tag)
+            txt = (el.text or "").strip()
+            if t == "videoCodecType":
+                info["codec"] = txt
+            elif t == "videoResolutionWidth":
+                try:
+                    info["width"] = int(txt)
+                except ValueError:
+                    pass
+            elif t == "videoResolutionHeight":
+                try:
+                    info["height"] = int(txt)
+                except ValueError:
+                    pass
+            elif t == "constantBitRate" and info["bitrate"] is None:
+                try:
+                    info["bitrate"] = int(txt)
+                except ValueError:
+                    pass
+            elif t == "vbrUpperCap" and info["bitrate"] is None:
+                try:
+                    info["bitrate"] = int(txt)
+                except ValueError:
+                    pass
+            elif t == "maxFrameRate" and info["fps"] is None:
+                try:
+                    v = int(txt)
+                    info["fps"] = round(v / 100.0, 1) if v > 100 else v
+                except ValueError:
+                    pass
+        return info
 
     async def async_get_stream_config(self, channel_id: int, stream: str) -> str:
         path_id = int(channel_id) * 100 + (1 if stream == "main" else 2)

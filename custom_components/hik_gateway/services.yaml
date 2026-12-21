@@ -2,6 +2,12 @@ set_stream_codec:
   name: Сменить кодек потока
   description: Меняет кодек (H.264/H.265) основного или суб-потока канала на регистраторе через ISAPI.
   fields:
+    entry_id:
+      name: Регистратор
+      description: ID записи интеграции (нужно, если добавлено несколько регистраторов; иначе первый)
+      required: false
+      selector:
+        text:
     channel:
       name: Канал
       description: Номер канала регистратора
@@ -37,6 +43,12 @@ ptz_move:
   name: PTZ движение
   description: Управление PTZ камеры через ISAPI (pan/tilt/zoom от -100 до 100; нули — остановка).
   fields:
+    entry_id:
+      name: Регистратор
+      description: ID записи интеграции (нужно, если добавлено несколько регистраторов; иначе первый)
+      required: false
+      selector:
+        text:
     channel:
       name: Канал
       description: Номер канала регистратора (1–64)

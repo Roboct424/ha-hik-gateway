@@ -21,7 +21,10 @@ const ICON_CAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/><path d="M9.5 9.5v5M7 12h5"/></svg>`;
 const ICON_REFRESH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>`;
 const ICON_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`;
-const ICON_STAGE_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
+const ICON_STAGE_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 4v13M2.5 10.5h19"/><path d="M8 20.5h8M12 17v3.5"/></svg>`;
+const ICON_VOLUME_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>`;
+const ICON_VOLUME_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>`;
+const ICON_PIP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="12" y="10" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg>`;
 const ICON_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
 const ICON_COLLAPSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>`;
 const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>`;
@@ -35,8 +38,12 @@ const STYLE = `
   .app:fullscreen { width: 100vw; height: 100vh; }
   button { font-family: inherit; cursor: pointer; }
 
-  .titlebar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 44px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
+  .titlebar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-height: 44px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
   .tb-left { display: flex; align-items: center; gap: 9px; min-width: 170px; flex: 1; }
+  .tb-tabs { display: flex; align-items: center; gap: 3px; }
+  .tab-btn { height: 28px; padding: 0 10px; border-radius: 4px; border: 1px solid #354152; background: #242c37; color: #9bacc2; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tab-btn:hover { color: #fff; border-color: #4a5b73; }
+  .tab-btn.active { background: #2a6fd6; border-color: #2a6fd6; color: #fff; }
   .logo { width: 30px; height: 30px; border-radius: 5px; display: grid; place-items: center; background: #2a6fd6; color: #fff; flex: none; }
   .logo svg { width: 18px; height: 18px; }
   .tb-titles { min-width: 0; }
@@ -65,15 +72,20 @@ const STYLE = `
   .sidebar { width: 236px; flex: none; background: #1a2029; border-right: 1px solid #2b3442; display: flex; flex-direction: column; min-height: 0; }
   .side-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 8px; font-size: 12px; font-weight: 700; color: #aebcd0; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid #2a3341; }
   .side-count { font-size: 11px; color: #7f90a8; text-transform: none; letter-spacing: 0; font-weight: 500; }
-  .side-device { display: flex; align-items: center; gap: 6px; padding: 8px 12px 4px; color: #dbe6f4; font-size: 12.5px; font-weight: 600; }
-  .side-device svg { width: 15px; height: 15px; color: #6ea8ff; }
+  .side-device { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px 10px; color: #dbe6f4; font-size: 12.5px; font-weight: 600; }
+  .side-device > svg { width: 15px; height: 15px; color: #6ea8ff; flex: none; }
+  .device-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .device-gear { width: 22px; height: 22px; border: none; background: transparent; color: #8fa9c9; display: grid; place-items: center; padding: 0; border-radius: 3px; flex: none; }
+  .device-gear svg { width: 14px; height: 14px; }
+  .device-gear:hover { background: #2c3745; color: #fff; }
+  .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
   .tree-arrow { color: #7f90a8; font-size: 10px; }
   .side-search { padding: 6px 10px 8px; }
   .side-search input { width: 100%; height: 28px; border-radius: 4px; border: 1px solid #303b4b; background: #131820; color: #dbe6f4; padding: 0 8px; font-size: 12px; outline: none; }
   .side-search input:focus { border-color: #3b8ef3; }
   .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
   .cam-list { flex: 1; overflow: auto; padding: 2px 6px 8px; }
-  .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; user-select: none; }
+  .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 18px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; user-select: none; }
   .cam-item:hover { background: #242c38; }
   .cam-item.active { background: #213a5c; border-left-color: #3b8ef3; }
   .cam-item .tree-arrow { flex: none; }
@@ -87,6 +99,43 @@ const STYLE = `
   .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
 
   .stage { flex: 1; min-width: 0; min-height: 0; padding: 1px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
+  .stage[hidden] { display: none; }
+  .archive-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #0e1218; }
+  .archive-view[hidden] { display: none; }
+  .arch-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .arch-toolbar select, .arch-toolbar input[type="date"] { height: 28px; border-radius: 4px; border: 1px solid #354152; background: #1d2633; color: #dbe6f4; padding: 0 6px; font-size: 12px; outline: none; }
+  .arch-toolbar select:focus, .arch-toolbar input[type="date"]:focus { border-color: #3b8ef3; }
+  .arch-btn { height: 28px; padding: 0 10px; border-radius: 4px; border: 1px solid #2a6fd6; background: #2a6fd6; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .arch-btn:hover { background: #347be3; }
+  .arch-btn.secondary { background: #242c37; border-color: #354152; color: #d3deec; }
+  .arch-btn.secondary:hover { background: #2c3745; color: #fff; }
+  .arch-btn:disabled { opacity: 0.5; cursor: default; }
+  .arch-status { font-size: 11.5px; color: #8797ad; }
+  .arch-timeline-wrap { display: flex; flex-direction: column; gap: 3px; flex: none; }
+  .arch-timeline { position: relative; height: 34px; background: #151c27; border: 1px solid #303c4d; border-radius: 4px; overflow: hidden; }
+  .arch-segments { position: absolute; inset: 0; }
+  .arch-seg { position: absolute; top: 5px; bottom: 5px; background: #2a6fd6; opacity: 0.72; border-radius: 2px; cursor: pointer; }
+  .arch-seg:hover { opacity: 1; background: #3b8ef3; }
+  .arch-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffd166; left: 0; pointer-events: none; z-index: 2; }
+  .arch-timeline input[type="range"] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 3; }
+  .arch-times { display: flex; justify-content: space-between; font-size: 11px; color: #8797ad; font-variant-numeric: tabular-nums; }
+  .arch-player-wrap { flex: 1; min-height: 0; position: relative; background: #000; border: 1px solid #263241; display: flex; }
+  .arch-player-wrap video { width: 100%; height: 100%; min-height: 0; display: block; background: #000; }
+  .arch-spinner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #d4e4f8; font-size: 12px; background: rgba(8, 12, 18, 0.5); pointer-events: none; }
+  .arch-spinner[hidden] { display: none; }
+  .arch-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: #8797ad; flex-wrap: wrap; }
+  .dvr-panel { width: min(640px, 100%); }
+  .dvr-body { padding: 10px 12px 12px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  .dvr-section { border-bottom: 1px solid #2c3849; padding-bottom: 8px; }
+  .dvr-section:last-child { border-bottom: none; padding-bottom: 0; }
+  .dvr-title { font-size: 12px; font-weight: 700; color: #c9d7ea; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .dvr-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; padding: 3px 0; }
+  .dvr-row .k { color: #8797ad; flex: none; }
+  .dvr-row .v { color: #e1ebfa; text-align: right; word-break: break-word; }
+  .dvr-ch { border: 1px solid #2c3849; border-radius: 4px; padding: 6px 8px; margin-top: 6px; background: #1a222e; }
+  .dvr-ch-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: #e1ebfa; margin-bottom: 3px; }
+  .dvr-ch-stream { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: #a9bdd6; padding: 2px 0; flex-wrap: wrap; }
+  .dvr-ch-stream span:first-child { color: #7f92aa; }
   .stage:fullscreen { width: 100vw; height: 100vh; padding: 1px; background: #0e1218; }
   .grid { display: grid; gap: 1px; flex: 1; min-height: 0; height: 100%; align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
   .grid[data-layout="1"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
@@ -131,6 +180,7 @@ const STYLE = `
   .icon-btn { width: 21px; height: 21px; border-radius: 3px; border: 1px solid transparent; background: rgba(16,24,35,0.55); color: #dbe8f8; display: grid; place-items: center; padding: 0; transition: all .12s ease; }
   .icon-btn svg { width: 13px; height: 13px; }
   .icon-btn:hover { background: rgba(38,58,84,0.9); border-color: rgba(120,160,215,0.5); color: #fff; }
+  .icon-btn.active { color: #7ee29b; }
   .icon-btn.danger:hover { background: #5b2a2e; border-color: #8f4b52; color: #ffd7d7; }
   .spinner { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.45); color: #d4e4f8; font-size: 11.5px; font-weight: 600; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
   .tile[data-status="connecting"] .spinner { display: flex; }
@@ -217,10 +267,39 @@ class StreamSession {
     this.hls = null;
     this._token = 0;
     this._watchdog = null;
+    this._syncTimer = null;
     this._retryTimer = null;
     this._stalledSince = 0;
     this._lastTime = -1;
     this._lastToastTs = 0;
+  }
+
+  _startSyncCorrector(token) {
+    this._stopSyncCorrector();
+    this._syncTimer = setInterval(() => {
+      if (token !== this._token || !this.active || this.mode !== "hls") return;
+      const opts = this.panel._cameraOptions(this.channel);
+      if (opts.latency !== "sync") { if (this.video && this.video.playbackRate !== 1) this.video.playbackRate = 1; return; }
+      const hls = this.hls;
+      const v = this.video;
+      if (!hls || !v || !hls.playingDate) return;
+      // Цель синхронизации: показывать кадр ровно на 1 секунду позади реального времени
+      const target = Date.now() - 1000;
+      const drift = target - hls.playingDate.getTime();
+      let rate = 1;
+      if (Math.abs(drift) > 150) {
+        rate = Math.max(0.8, Math.min(1.5, 1 + drift / 2000));
+      }
+      if (Math.abs(v.playbackRate - rate) > 0.01) v.playbackRate = rate;
+    }, 1000);
+  }
+
+  _stopSyncCorrector() {
+    if (this._syncTimer) {
+      clearInterval(this._syncTimer);
+      this._syncTimer = null;
+    }
+    try { if (this.video) this.video.playbackRate = 1; } catch (e) { /* ignore */ }
   }
 
   _setStatus(kind, text) {
@@ -354,6 +433,7 @@ class StreamSession {
     if (token !== this._token || !this.active) return;
     try { const p = this.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
     this._startWatchdog(token);
+    this._startSyncCorrector(token);
   }
 
   async stop() {
@@ -362,6 +442,7 @@ class StreamSession {
     this.failed = false;
     this.mode = null;
     this._stopWatchdog();
+    this._stopSyncCorrector();
     if (this._retryTimer) {
       clearTimeout(this._retryTimer);
       this._retryTimer = null;
@@ -521,11 +602,11 @@ class StreamSession {
     const opts = this.panel._cameraOptions(this.channel);
     let latencyCfg;
     if (opts.latency === "realtime") {
-      latencyCfg = { lowLatencyMode: true, liveSyncDurationCount: 1, liveMaxLatencyDurationCount: 2, maxLiveSyncPlaybackRate: 2.0 };
+      latencyCfg = { lowLatencyMode: true, liveSyncDuration: 0.8, liveMaxLatencyDuration: 2.0, maxLiveSyncPlaybackRate: 2.0 };
     } else if (opts.latency === "sync") {
-      latencyCfg = { lowLatencyMode: true, liveSyncDuration: 4, liveMaxLatencyDuration: 12, maxLiveSyncPlaybackRate: 1.0 };
+      latencyCfg = { lowLatencyMode: true, liveSyncDuration: 1.0, liveMaxLatencyDuration: 2.5, maxLiveSyncPlaybackRate: 1.2 };
     } else {
-      latencyCfg = { lowLatencyMode: true, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 4, maxLiveSyncPlaybackRate: 1.5 };
+      latencyCfg = { lowLatencyMode: true, liveSyncDuration: 1.0, liveMaxLatencyDuration: 2.5, maxLiveSyncPlaybackRate: 1.6 };
     }
     if (Hls && Hls.isSupported()) {
       await new Promise((resolve, reject) => {
@@ -607,6 +688,11 @@ class HikGatewayPanel extends HTMLElement {
     this._settingsCellIndex = null;
     this._clockTimer = null;
     this._toastTimer = null;
+    this._tab = "live";
+    this._soundChannels = new Set();
+    this._audio = new Map();
+    this._dvrEntryId = null;
+    this._archive = { cid: null, date: null, matches: [], midnight: 0, clipPath: null };
     try { this._layout = parseInt(localStorage.getItem("hik_gateway_layout") || "4", 10); } catch (e) { this._layout = 4; }
     if (!LAYOUTS.includes(this._layout)) this._layout = 4;
     this._prevLayout = this._layout === 1 ? 4 : this._layout;
@@ -636,6 +722,7 @@ class HikGatewayPanel extends HTMLElement {
     } catch (e) { /* ignore */ }
     this._onKey = (e) => {
       if (e.key !== "Escape") return;
+      if (this._dvrEntryId != null) { this._closeDvrSettings(); return; }
       if (this._settingsChannel != null) { this._closeSettings(); return; }
       if (this._pickerCell != null) this._closePicker();
     };
@@ -679,10 +766,14 @@ class HikGatewayPanel extends HTMLElement {
     window.removeEventListener("keydown", this._onKey);
     window.removeEventListener("resize", this._onResize);
     this._stopAllSessions();
+    for (const key of Array.from(this._soundChannels)) this._stopSound(key);
+    this._soundChannels.clear();
+    this._stopArchiveVideo();
     this._cells.clear();
     this._sideItems.clear();
     this._channelsKey = "";
     this._settingsChannel = null;
+    this._dvrEntryId = null;
     this._pickerCell = null;
     this._rendered = false;
     if (this.shadowRoot) this.shadowRoot.innerHTML = "";
@@ -707,6 +798,7 @@ class HikGatewayPanel extends HTMLElement {
               </div>
             </div>
           </div>
+          <div class="tb-tabs"><button class="tab-btn active" id="tabLive">Живой просмотр</button><button class="tab-btn" id="tabArchive">Записи</button></div>
           <div class="tb-right">
             <div class="layout-group" title="Раскладка">${layoutButtons}</div>
             <div class="clock"><span class="time" id="clockTime">--:--:--</span><span class="date" id="clockDate"></span></div>
@@ -718,9 +810,8 @@ class HikGatewayPanel extends HTMLElement {
         <div class="workspace">
           <aside class="sidebar">
             <div class="side-head"><span>Устройства</span><span class="side-count" id="sideCount"></span></div>
-            <div class="side-device"><span class="tree-arrow">▾</span>${ICON_CAM}<span>Регистратор</span></div>
             <div class="side-search"><input id="camSearch" type="search" placeholder="Поиск камеры…" autocomplete="off"></div>
-            <div class="side-hint">Кликните ячейку, затем камеру — или кликните камеру, чтобы назначить её в свободное окно.</div>
+            <div class="side-hint">Кликните ячейку, затем камеру — или кликните камеру, чтобы назначить её в свободное окно. Шестерёнка у регистратора — его настройки.</div>
             <div class="cam-list" id="camList"></div>
             <div class="side-foot">Hik Gateway · локальный доступ</div>
           </aside>
@@ -729,6 +820,36 @@ class HikGatewayPanel extends HTMLElement {
             <div class="empty" id="empty" hidden>
               <h2>Камеры не найдены</h2>
               <div>Проверьте интеграцию <code>Hik Gateway</code> в Настройки → Устройства и службы.</div>
+            </div>
+          </main>
+          <main class="archive-view" id="archiveView" hidden>
+            <div class="arch-toolbar">
+              <select id="archChannel" title="Камера"></select>
+              <input type="date" id="archDate">
+              <button class="arch-btn" id="archSearch">Найти</button>
+              <select id="archDuration" title="Длина фрагмента">
+                <option value="60">1 мин</option>
+                <option value="300" selected>5 мин</option>
+                <option value="600">10 мин</option>
+                <option value="1800">30 мин</option>
+              </select>
+              <span class="arch-status" id="archStatus"></span>
+            </div>
+            <div class="arch-timeline-wrap">
+              <div class="arch-timeline" id="archTimeline">
+                <div class="arch-segments" id="archSegments"></div>
+                <div class="arch-playhead" id="archPlayhead"></div>
+                <input type="range" id="archSlider" min="0" max="86399" step="1" value="0">
+              </div>
+              <div class="arch-times"><span>00:00</span><span id="archSelectedLabel">--:--:--</span><span>24:00</span></div>
+            </div>
+            <div class="arch-player-wrap">
+              <video id="archVideo" controls playsinline preload="metadata"></video>
+              <div class="arch-spinner" id="archSpinner" hidden><div class="ring"></div><span>Загрузка записи…</span></div>
+            </div>
+            <div class="arch-foot">
+              <span id="archInfo">Выберите время на шкале и отпустите ползунок</span>
+              <button class="arch-btn secondary" id="archDownload">Скачать фрагмент</button>
             </div>
           </main>
         </div>
@@ -773,6 +894,12 @@ class HikGatewayPanel extends HTMLElement {
           </div>
         </div>
       </div>
+      <div class="settings-backdrop" id="dvrBackdrop" hidden>
+        <div class="settings-panel dvr-panel" role="dialog" aria-modal="true">
+          <div class="picker-head"><span id="dvrTitle">Настройки регистратора</span><button class="picker-close" id="dvrClose" title="Закрыть">${ICON_CLOSE}</button></div>
+          <div class="dvr-body" id="dvrBody"></div>
+        </div>
+      </div>
       <div class="toast" id="toast" hidden></div>`;
     this._grid = this.shadowRoot.getElementById("grid");
     this._stage = this.shadowRoot.getElementById("stage");
@@ -798,6 +925,55 @@ class HikGatewayPanel extends HTMLElement {
     this._settingsClose = this.shadowRoot.getElementById("settingsClose");
     this._settingsNote = this.shadowRoot.getElementById("settingsNote");
     this._toastEl = this.shadowRoot.getElementById("toast");
+    this._tabLive = this.shadowRoot.getElementById("tabLive");
+    this._tabArchive = this.shadowRoot.getElementById("tabArchive");
+    this._archiveView = this.shadowRoot.getElementById("archiveView");
+    this._archChannel = this.shadowRoot.getElementById("archChannel");
+    this._archDate = this.shadowRoot.getElementById("archDate");
+    this._archSearchBtn = this.shadowRoot.getElementById("archSearch");
+    this._archDuration = this.shadowRoot.getElementById("archDuration");
+    this._archStatus = this.shadowRoot.getElementById("archStatus");
+    this._archSegments = this.shadowRoot.getElementById("archSegments");
+    this._archPlayhead = this.shadowRoot.getElementById("archPlayhead");
+    this._archSlider = this.shadowRoot.getElementById("archSlider");
+    this._archSelectedLabel = this.shadowRoot.getElementById("archSelectedLabel");
+    this._archVideo = this.shadowRoot.getElementById("archVideo");
+    this._archSpinner = this.shadowRoot.getElementById("archSpinner");
+    this._archInfo = this.shadowRoot.getElementById("archInfo");
+    this._archDownloadBtn = this.shadowRoot.getElementById("archDownload");
+    this._dvrBackdrop = this.shadowRoot.getElementById("dvrBackdrop");
+    this._dvrTitle = this.shadowRoot.getElementById("dvrTitle");
+    this._dvrBody = this.shadowRoot.getElementById("dvrBody");
+    this._dvrClose = this.shadowRoot.getElementById("dvrClose");
+    const now = new Date();
+    if (this._archDate) {
+      this._archDate.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+    this._tabLive.addEventListener("click", () => this._setTab("live"));
+    this._tabArchive.addEventListener("click", () => this._setTab("archive"));
+    this._archSearchBtn.addEventListener("click", () => this._archiveSearch());
+    this._archChannel.addEventListener("change", () => { this._archive.cid = this._archChannel.value; this._archiveSearch(); });
+    this._archDate.addEventListener("change", () => this._archiveSearch());
+    this._archSlider.addEventListener("input", () => {
+      const sec = parseInt(this._archSlider.value, 10) || 0;
+      this._archiveUpdatePlayhead(sec);
+    });
+    this._archSlider.addEventListener("change", () => {
+      const sec = parseInt(this._archSlider.value, 10) || 0;
+      this._archivePlayAt(sec, false);
+    });
+    this._archDownloadBtn.addEventListener("click", () => {
+      const sec = parseInt(this._archSlider.value, 10) || 0;
+      this._archivePlayAt(sec, true);
+    });
+    this._archVideo.addEventListener("playing", () => { if (this._archSpinner) this._archSpinner.hidden = true; });
+    this._archVideo.addEventListener("waiting", () => { if (this._archSpinner) this._archSpinner.hidden = false; });
+    this._archVideo.addEventListener("error", () => {
+      if (this._archSpinner) this._archSpinner.hidden = true;
+      if (this._archStatus) this._archStatus.textContent = "Ошибка воспроизведения записи";
+    });
+    this._dvrClose.addEventListener("click", () => this._closeDvrSettings());
+    this._dvrBackdrop.addEventListener("click", (e) => { if (e.target === this._dvrBackdrop) this._closeDvrSettings(); });
     this._btnRefresh.addEventListener("click", () => this._restartAll());
     this._btnFs.addEventListener("click", () => {
       const app = this.shadowRoot.querySelector(".app");
@@ -837,6 +1013,7 @@ class HikGatewayPanel extends HTMLElement {
   _cameraOptions(channel) {
     const key = String(channel);
     const s = this._settings[key] || {};
+    // channel здесь — cid (entry_id::channel)
     let quality = s.quality;
     if (quality !== "sub" && quality !== "main") quality = this._layout === 1 ? "main" : "sub";
     const codecs = (s.codecs && typeof s.codecs === "object") ? s.codecs : {};
@@ -857,6 +1034,23 @@ class HikGatewayPanel extends HTMLElement {
     } catch (e) { /* ignore */ }
   }
 
+  async _signed(path) {
+    try {
+      const res = await this._hass.callWS({ type: "auth/sign_path", path, expires: 3600 });
+      return (res && res.path) ? res.path : path;
+    } catch (e) {
+      return path;
+    }
+  }
+
+  async _getJSON(path) {
+    const sp = await this._signed(path);
+    const r = await fetch(sp, { credentials: "same-origin" });
+    const t = await r.text();
+    if (!r.ok) throw new Error(t || ("HTTP " + r.status));
+    return JSON.parse(t);
+  }
+
   _showToast(text, ms) {
     if (!this._toastEl) return;
     this._toastEl.textContent = text;
@@ -866,6 +1060,447 @@ class HikGatewayPanel extends HTMLElement {
       this._toastTimer = null;
       if (this._toastEl) this._toastEl.hidden = true;
     }, ms || 6000);
+  }
+
+  async _togglePip(video) {
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement === video) {
+        await document.exitPictureInPicture();
+        return;
+      }
+      if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        await video.requestPictureInPicture();
+      } else {
+        this._showToast("Браузер не поддерживает картинку в картинке", 4000);
+      }
+    } catch (e) {
+      this._showToast("PiP недоступен: " + ((e && e.message) || "ошибка"), 4000);
+    }
+  }
+
+  _toggleSound(channel, cellIndex) {
+    const key = String(channel);
+    if (this._soundChannels.has(key)) {
+      this._soundChannels.delete(key);
+      this._stopSound(key, false);
+      this._updateSoundButtons();
+      return;
+    }
+    this._soundChannels.add(key);
+    this._startSound(key, cellIndex).then(() => this._updateSoundButtons());
+    this._updateSoundButtons();
+  }
+
+  _stopSound(channel, remove) {
+    const key = String(channel);
+    const item = this._audio.get(key);
+    if (item) {
+      try {
+        item.audio.pause();
+        item.audio.removeAttribute("src");
+        item.audio.load();
+      } catch (e) { /* ignore */ }
+      this._audio.delete(key);
+    }
+    if (remove !== false) this._soundChannels.delete(key);
+  }
+
+  async _startSound(channel, cellIndex) {
+    const key = String(channel);
+    const g = this._group(key);
+    if (!g) { this._soundChannels.delete(key); return; }
+    this._stopSound(key, false);
+    const cell = cellIndex != null ? this._cells.get(cellIndex) : null;
+    const quality = (cell && cell.channel === key && cell.quality) || this._cellQualityForChannel(key);
+    const path = `/api/hik_gateway/audio?entry_id=${encodeURIComponent(g.entry_id)}&channel=${encodeURIComponent(g.channel)}&stream=${quality === "main" ? "main" : "sub"}`;
+    const signed = await this._signed(path);
+    const audio = new Audio();
+    audio.autoplay = true;
+    audio.preload = "auto";
+    this._audio.set(key, { audio, quality });
+    audio.addEventListener("error", () => {
+      if (!this._soundChannels.has(key)) return;
+      setTimeout(() => { if (this._soundChannels.has(key)) this._restartSound(key); }, 4000);
+    });
+    audio.addEventListener("ended", () => {
+      if (!this._soundChannels.has(key)) return;
+      setTimeout(() => { if (this._soundChannels.has(key)) this._restartSound(key); }, 1500);
+    });
+    audio.src = signed;
+    try {
+      await audio.play();
+    } catch (e) {
+      this._showToast("Не удалось включить звук: " + ((e && e.message) || "нажмите ещё раз"), 4000);
+      this._stopSound(key);
+    }
+  }
+
+  _restartSound(channel) {
+    const key = String(channel);
+    if (!this._soundChannels.has(key)) return;
+    const idx = this._findCellIndexByChannel(key);
+    if (idx == null) { this._stopSound(key); this._updateSoundButtons(); return; }
+    this._startSound(key, idx).then(() => this._updateSoundButtons());
+  }
+
+  _findCellIndexByChannel(channel) {
+    const key = String(channel);
+    for (const [i, c] of this._cells.entries()) if (c.channel === key) return i;
+    return null;
+  }
+
+  _updateSoundButtons() {
+    for (const cell of this._cells.values()) {
+      if (!cell.el || !cell.channel) continue;
+      const btn = cell.el.querySelector(".act-sound");
+      if (!btn) continue;
+      const on = this._soundChannels.has(String(cell.channel));
+      btn.classList.toggle("active", on);
+      btn.innerHTML = on ? ICON_VOLUME_ON : ICON_VOLUME_OFF;
+      btn.title = on ? "Выключить звук камеры" : "Включить звук камеры (можно у нескольких)";
+    }
+  }
+
+  _pruneSounds() {
+    for (const key of Array.from(this._soundChannels)) {
+      const used = Array.from(this._cells.values()).some((c) => c.channel === key);
+      if (!used) this._stopSound(key);
+    }
+    this._updateSoundButtons();
+  }
+
+  async _openDvrSettings(entryId, name, host) {
+    this._dvrEntryId = String(entryId);
+    this._dvrTitle.textContent = `Настройки регистратора: ${name || entryId}`;
+    this._dvrBody.innerHTML = `<div class="dvr-row"><span class="k">Загрузка данных регистратора…</span></div>`;
+    this._dvrBackdrop.hidden = false;
+    try {
+      const data = await this._getJSON(`/api/hik_gateway/dvr_info?entry_id=${encodeURIComponent(entryId)}`);
+      if (this._dvrEntryId !== String(entryId)) return;
+      this._renderDvrInfo(data, host);
+    } catch (e) {
+      this._dvrBody.innerHTML = "";
+      const row = document.createElement("div");
+      row.className = "dvr-row";
+      row.textContent = "Ошибка загрузки: " + ((e && e.message) || e);
+      this._dvrBody.appendChild(row);
+    }
+  }
+
+  _closeDvrSettings() {
+    this._dvrEntryId = null;
+    if (this._dvrBackdrop) this._dvrBackdrop.hidden = true;
+  }
+
+  _renderDvrInfo(data, host) {
+    const body = this._dvrBody;
+    body.innerHTML = "";
+    const dev = data.device || {};
+    const sec1 = document.createElement("div");
+    sec1.className = "dvr-section";
+    const t1 = document.createElement("div");
+    t1.className = "dvr-title";
+    t1.textContent = "Устройство";
+    sec1.appendChild(t1);
+    const addRow = (parent, k, v) => {
+      const row = document.createElement("div");
+      row.className = "dvr-row";
+      const kk = document.createElement("span");
+      kk.className = "k";
+      kk.textContent = k;
+      const vv = document.createElement("span");
+      vv.className = "v";
+      vv.textContent = v || "—";
+      row.append(kk, vv);
+      parent.appendChild(row);
+    };
+    addRow(sec1, "Модель", dev.model);
+    addRow(sec1, "Имя", dev.deviceName);
+    addRow(sec1, "Серийный номер", dev.serialNumber);
+    addRow(sec1, "Прошивка", [dev.firmwareVersion, dev.firmwareReleasedDate].filter(Boolean).join(" · "));
+    addRow(sec1, "MAC", dev.macAddress);
+    addRow(sec1, "Адрес", host || dev.macAddress || "");
+    body.appendChild(sec1);
+
+    const sec2 = document.createElement("div");
+    sec2.className = "dvr-section";
+    const t2 = document.createElement("div");
+    t2.className = "dvr-title";
+    t2.textContent = "Параметры потоков каналов";
+    sec2.appendChild(t2);
+    for (const ch of data.channels || []) {
+      const box = document.createElement("div");
+      box.className = "dvr-ch";
+      const head = document.createElement("div");
+      head.className = "dvr-ch-head";
+      const left = document.createElement("span");
+      left.textContent = `#${ch.id} · ${ch.name || ("Канал " + ch.id)}`;
+      const right = document.createElement("span");
+      right.style.color = ch.online ? "#7ee29b" : "#f4a3a3";
+      right.textContent = ch.online ? "в сети" : "не в сети";
+      head.append(left, right);
+      box.appendChild(head);
+      const streams = ch.streams || {};
+      for (const [key, label] of [["main", "Основной"], ["sub", "Суб"]]) {
+        const info = streams[key];
+        if (!info) continue;
+        const line = document.createElement("div");
+        line.className = "dvr-ch-stream";
+        const l = document.createElement("span");
+        l.textContent = label;
+        const r = document.createElement("span");
+        if (info.error) r.textContent = "ошибка: " + info.error;
+        else {
+          const bits = [];
+          if (info.codec) bits.push(info.codec);
+          if (info.width && info.height) bits.push(`${info.width}×${info.height}`);
+          if (info.bitrate) bits.push(`${Math.round(info.bitrate / 1000)} кбит/с`);
+          if (info.fps) bits.push(`${info.fps} fps`);
+          r.textContent = bits.join(" · ") || "—";
+        }
+        line.append(l, r);
+        box.appendChild(line);
+      }
+      sec2.appendChild(box);
+    }
+    if (!(data.channels || []).length) {
+      const d = document.createElement("div");
+      d.className = "dvr-row";
+      d.textContent = "Каналы не найдены";
+      sec2.appendChild(d);
+    }
+    body.appendChild(sec2);
+  }
+
+  _setTab(tab) {
+    if (tab === this._tab) return;
+    this._tab = tab;
+    this._tabLive.classList.toggle("active", tab === "live");
+    this._tabArchive.classList.toggle("active", tab === "archive");
+    if (tab === "archive") {
+      this._stage.hidden = true;
+      this._archiveView.hidden = false;
+      for (const s of this._sessions.values()) if (s.active) s.stop();
+      this._initArchive();
+    } else {
+      this._archiveView.hidden = true;
+      this._stage.hidden = false;
+      this._stopArchiveVideo();
+      this._startAllCells();
+      this._updateStates();
+    }
+  }
+
+  _populateArchiveChannels() {
+    if (!this._archChannel) return;
+    const prev = this._archChannel.value;
+    this._archChannel.innerHTML = "";
+    const byDev = new Map();
+    for (const g of this._channelGroups) {
+      const key = g.entry_id || "default";
+      let arr = byDev.get(key);
+      if (!arr) { arr = []; byDev.set(key, arr); }
+      arr.push(g);
+    }
+    for (const arr of byDev.values()) {
+      const og = document.createElement("optgroup");
+      og.label = arr[0].device_name || "Регистратор";
+      for (const g of arr) {
+        const o = document.createElement("option");
+        o.value = g.cid;
+        o.textContent = `${g.name || ("Канал " + g.channel)} (#${g.channel})`;
+        og.appendChild(o);
+      }
+      this._archChannel.appendChild(og);
+    }
+    if (prev && this._channelGroups.some((g) => g.cid === prev)) this._archChannel.value = prev;
+    else if (this._channelGroups.length) this._archChannel.value = this._channelGroups[0].cid;
+  }
+
+  _archiveSelectChannel(cid) {
+    this._populateArchiveChannels();
+    if (this._archChannel) this._archChannel.value = String(cid);
+    if (this._tab !== "archive") this._setTab("archive");
+    else this._archiveSearch();
+  }
+
+  _initArchive() {
+    this._populateArchiveChannels();
+    if (this._archDate && !this._archDate.value) {
+      const now = new Date();
+      this._archDate.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+    this._archiveSearch();
+  }
+
+  _stopArchiveVideo() {
+    if (!this._archVideo) return;
+    try {
+      this._archVideo.pause();
+      this._archVideo.removeAttribute("src");
+      this._archVideo.srcObject = null;
+      this._archVideo.load();
+    } catch (e) { /* ignore */ }
+    if (this._archSpinner) this._archSpinner.hidden = true;
+  }
+
+  _archiveFmt(d) {
+    try { return d.toLocaleTimeString("ru-RU"); } catch (e) { return ""; }
+  }
+
+  _archiveUpdatePlayhead(sec) {
+    const s = Math.max(0, Math.min(86399, sec));
+    if (this._archPlayhead) this._archPlayhead.style.left = `${(s / 86400) * 100}%`;
+    if (this._archSelectedLabel) {
+      const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      this._archSelectedLabel.textContent = `${hh}:${mm}:${ss}`;
+    }
+  }
+
+  _archiveFindSegment(sec) {
+    const t = this._archive.midnight + sec * 1000;
+    return (this._archive.matches || []).find((m) => {
+      const s = new Date(m.start).getTime();
+      const e = new Date(m.end).getTime();
+      return s <= t && t < e;
+    }) || null;
+  }
+
+  _archiveRenderSegments() {
+    if (!this._archSegments) return;
+    this._archSegments.innerHTML = "";
+    const midnight = this._archive.midnight;
+    for (const m of this._archive.matches || []) {
+      const s = new Date(m.start).getTime();
+      const e = new Date(m.end).getTime();
+      const left = Math.max(0, Math.min(100, ((s - midnight) / 86400000) * 100));
+      const right = Math.max(0, Math.min(100, ((e - midnight) / 86400000) * 100));
+      if (right <= 0 || left >= 100) continue;
+      const seg = document.createElement("div");
+      seg.className = "arch-seg";
+      seg.style.left = `${left}%`;
+      seg.style.width = `${Math.max(0.25, right - left)}%`;
+      seg.title = `${this._archiveFmt(new Date(s))} — ${this._archiveFmt(new Date(e))}`;
+      seg.addEventListener("click", () => {
+        const t0 = Math.max(s, midnight);
+        const sec = Math.max(0, Math.min(86399, Math.floor((t0 - midnight) / 1000)));
+        this._archSlider.value = String(sec);
+        this._archiveUpdatePlayhead(sec);
+        this._archivePlayAt(sec, false);
+      });
+      this._archSegments.appendChild(seg);
+    }
+  }
+
+  async _archiveSearch() {
+    const cid = this._archChannel ? this._archChannel.value : "";
+    const g = this._group(cid);
+    const date = this._archDate ? this._archDate.value : "";
+    this._stopArchiveVideo();
+    if (this._archSegments) this._archSegments.innerHTML = "";
+    this._archive.matches = [];
+    if (!g || !date) {
+      if (this._archStatus) this._archStatus.textContent = "Нет камер или даты";
+      return;
+    }
+    this._archive.cid = cid;
+    this._archive.date = date;
+    const [y, m, d] = date.split("-").map(Number);
+    this._archive.midnight = new Date(y, m - 1, d).getTime();
+    if (this._archStatus) this._archStatus.textContent = "Поиск записей…";
+    if (this._archSearchBtn) this._archSearchBtn.disabled = true;
+    try {
+      const data = await this._getJSON(`/api/hik_gateway/recordings?entry_id=${encodeURIComponent(g.entry_id)}&channel=${encodeURIComponent(g.channel)}&date=${encodeURIComponent(date)}`);
+      if (this._tab !== "archive" || this._archive.cid !== cid || this._archive.date !== date) return;
+      const matches = data.matches || [];
+      this._archive.matches = matches;
+      if (this._archStatus) this._archStatus.textContent = matches.length ? `Найдено записей: ${matches.length}` : "Записей нет";
+      this._archiveRenderSegments();
+      if (!matches.length) {
+        if (this._archInfo) this._archInfo.textContent = "За выбранную дату записей нет";
+        return;
+      }
+      const now = new Date();
+      let sec = null;
+      if (now.getTime() >= this._archive.midnight && now.getTime() < this._archive.midnight + 86400000) {
+        sec = Math.floor((now.getTime() - this._archive.midnight) / 1000);
+      }
+      if (sec == null || !this._archiveFindSegment(sec)) {
+        const first = matches[0];
+        sec = Math.max(0, Math.min(86399, Math.floor((new Date(first.start).getTime() - this._archive.midnight) / 1000)));
+      }
+      if (this._archSlider) this._archSlider.value = String(sec);
+      this._archiveUpdatePlayhead(sec);
+      await this._archivePlayAt(sec, false);
+    } catch (e) {
+      if (this._archStatus) this._archStatus.textContent = "Ошибка поиска: " + ((e && e.message) || e);
+    } finally {
+      if (this._archSearchBtn) this._archSearchBtn.disabled = false;
+    }
+  }
+
+  async _archivePlayAt(sec, download) {
+    const g = this._group(this._archive.cid);
+    const matches = this._archive.matches || [];
+    if (!g || !matches.length) {
+      this._showToast("Записей нет — выберите дату и нажмите «Найти»", 3500);
+      return;
+    }
+    let t = this._archive.midnight + sec * 1000;
+    let m = this._archiveFindSegment(sec);
+    if (!m) {
+      m = matches.find((x) => new Date(x.start).getTime() > t) || matches[matches.length - 1];
+      t = new Date(m.start).getTime();
+      sec = Math.max(0, Math.min(86399, Math.floor((t - this._archive.midnight) / 1000)));
+      if (this._archSlider) this._archSlider.value = String(sec);
+      this._archiveUpdatePlayhead(sec);
+    }
+    const segStart = new Date(m.start).getTime();
+    const segEnd = new Date(m.end).getTime();
+    const offset = Math.max(0, Math.floor((t - segStart) / 1000));
+    const durSel = parseInt((this._archDuration && this._archDuration.value) || "300", 10) || 300;
+    const segLen = Math.floor((segEnd - segStart) / 1000);
+    const duration = Math.max(1, Math.min(durSel, Math.max(1, segLen - offset), 1800));
+    const params = new URLSearchParams({
+      entry_id: g.entry_id,
+      track: m.track || "",
+      name: m.name || "",
+      size: m.size || "",
+      seg_start: m.start_hik || "",
+      seg_end: m.end_hik || "",
+      offset: String(offset),
+      duration: String(duration),
+    });
+    if (download) params.set("download", "1");
+    const path = "/api/hik_gateway/archive_stream?" + params.toString();
+    const signed = await this._signed(path);
+    if (download) {
+      const a = document.createElement("a");
+      a.href = signed;
+      a.download = `clip_${g.channel}_${m.start_hik || "clip"}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (this._archInfo) this._archInfo.textContent = "Скачивание фрагмента…";
+      return;
+    }
+    if (this._archSpinner) this._archSpinner.hidden = false;
+    const v = this._archVideo;
+    if (!v) return;
+    v.pause();
+    v.removeAttribute("src");
+    v.src = signed;
+    v.load();
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+    if (this._archInfo) {
+      const clipStart = new Date(segStart + offset * 1000);
+      const clipEnd = new Date(segStart + (offset + duration) * 1000);
+      this._archInfo.textContent = `Фрагмент ${this._archiveFmt(clipStart)} — ${this._archiveFmt(clipEnd)} · запись ${this._archiveFmt(new Date(segStart))}—${this._archiveFmt(new Date(segEnd))}`;
+    }
   }
 
   _updateLayoutButtons() {
@@ -893,20 +1528,47 @@ class HikGatewayPanel extends HTMLElement {
       if (!st || !st.entity_id || !st.entity_id.startsWith("camera.")) continue;
       const a = st.attributes || {};
       if (a.integration !== "hik_gateway") continue;
-      const ch = a.channel != null ? String(a.channel) : st.entity_id;
-      let g = groups.get(ch);
+      const entryId = String(a.entry_id || "default");
+      const chNum = a.channel != null ? String(a.channel) : st.entity_id;
+      const cid = `${entryId}::${chNum}`;
+      let g = groups.get(cid);
       if (!g) {
-        g = { channel: ch, name: a.channel_name || a.friendly_name || st.entity_id, model: a.model || "", states: {} };
-        groups.set(ch, g);
+        g = {
+          cid, entryId, channel: chNum,
+          entry_id: entryId,
+          device_name: a.device_name || "Регистратор",
+          dvr_host: a.dvr_host || "",
+          name: a.channel_name || a.friendly_name || st.entity_id,
+          model: a.model || "",
+          states: {},
+        };
+        groups.set(cid, g);
       }
       const q = a.quality === "main" ? "main" : "sub";
       g.states[q] = st;
     }
-    return Array.from(groups.values()).sort((x, y) => (Number(x.channel) || 999) - (Number(y.channel) || 999));
+    return Array.from(groups.values()).sort((x, y) =>
+      String(x.device_name).localeCompare(String(y.device_name), "ru") ||
+      (Number(x.channel) || 999) - (Number(y.channel) || 999));
   }
 
   _group(channel) {
-    return this._channelGroups.find((g) => g.channel === String(channel)) || null;
+    const s = String(channel);
+    const direct = this._channelGroups.find((g) => g.cid === s);
+    if (direct) return direct;
+    if (!s.includes("::")) {
+      const legacy = this._channelGroups.find((g) => g.channel === s);
+      if (legacy) return legacy;
+    }
+    return null;
+  }
+
+  _resolveCid(value) {
+    if (value == null || value === "") return null;
+    const s = String(value);
+    if (this._channelGroups.some((g) => g.cid === s)) return s;
+    const legacy = this._channelGroups.find((g) => g.channel === s);
+    return legacy ? legacy.cid : null;
   }
 
   _isGroupOnline(g) {
@@ -921,7 +1583,7 @@ class HikGatewayPanel extends HTMLElement {
   }
 
   _qualityFor(g) {
-    const key = String(g.channel);
+    const key = String(g.cid);
     const s = this._settings[key] || {};
     let q = s.quality;
     if (q !== "sub" && q !== "main") q = this._layout === 1 ? "main" : "sub";
@@ -932,50 +1594,88 @@ class HikGatewayPanel extends HTMLElement {
   }
 
   _cellChannel(index) {
-    if (this._layout === 1) return index === 0 ? this._singleChannel : null;
-    return this._assignments[index] || null;
+    if (this._layout === 1) return index === 0 ? this._resolveCid(this._singleChannel) : null;
+    return this._resolveCid(this._assignments[index]);
   }
 
   _syncChannels() {
     if (!this._grid || !this._hass) return;
     const groups = this._readChannels();
-    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}:${g.name}`).join("|");
+    const key = groups.map((g) => `${g.cid}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}:${g.name}:${g.device_name}`).join("|");
     if (key === this._channelsKey) return;
     this._channelsKey = key;
     this._channelGroups = groups;
     this._rebuildSidebar();
     this._renderGrid();
+    this._populateArchiveChannels();
     this._updateSubtitle();
   }
 
   _rebuildSidebar() {
     this._sideItems.clear();
     this._camList.innerHTML = "";
+    const byDev = new Map();
     for (const g of this._channelGroups) {
-      const item = document.createElement("div");
-      item.className = "cam-item";
-      item.dataset.channel = g.channel;
-      item.dataset.name = (g.name || "").toLowerCase();
+      const key = g.entry_id || "default";
+      let dev = byDev.get(key);
+      if (!dev) {
+        dev = { entryId: key, name: g.device_name || "Регистратор", host: g.dvr_host || "", channels: [] };
+        byDev.set(key, dev);
+      }
+      dev.channels.push(g);
+    }
+    for (const dev of byDev.values()) {
+      const devEl = document.createElement("div");
+      devEl.className = "side-device";
       const arrow = document.createElement("span");
       arrow.className = "tree-arrow";
-      arrow.textContent = "▸";
+      arrow.textContent = "▾";
       const icoWrap = document.createElement("span");
       icoWrap.innerHTML = ICON_CAM;
       const icoSvg = icoWrap.querySelector("svg");
-      if (icoSvg) icoSvg.classList.add("cam-ico");
-      const text = document.createElement("span");
-      text.className = "cam-item-text";
-      text.textContent = g.name || `Канал ${g.channel}`;
-      const idEl = document.createElement("span");
-      idEl.className = "cam-item-id";
-      idEl.textContent = `#${g.channel}`;
-      const dot = document.createElement("span");
-      dot.className = "cam-dot";
-      item.append(arrow, icoSvg || icoWrap, text, idEl, dot);
-      item.addEventListener("click", () => this._assignFromSidebar(g.channel));
-      item.addEventListener("dblclick", (e) => { e.preventDefault(); this._openSingle(g.channel); });
-      this._camList.appendChild(item);
-      this._sideItems.set(g.channel, { item, dot });
+      const nameEl = document.createElement("span");
+      nameEl.className = "device-name";
+      nameEl.textContent = dev.name + (dev.host ? ` · ${dev.host}` : "");
+      const gear = document.createElement("button");
+      gear.className = "device-gear";
+      gear.title = "Настройки регистратора";
+      gear.innerHTML = ICON_GEAR;
+      gear.addEventListener("click", (e) => { e.stopPropagation(); this._openDvrSettings(dev.entryId, dev.name, dev.host); });
+      devEl.append(arrow, icoSvg || icoWrap, nameEl, gear);
+      this._camList.appendChild(devEl);
+
+      for (const g of dev.channels) {
+        const item = document.createElement("div");
+        item.className = "cam-item";
+        item.dataset.channel = g.cid;
+        item.dataset.name = `${dev.name} ${g.name || ""} ${g.channel}`.toLowerCase();
+        const arrow2 = document.createElement("span");
+        arrow2.className = "tree-arrow";
+        arrow2.textContent = "▸";
+        const icoWrap2 = document.createElement("span");
+        icoWrap2.innerHTML = ICON_CAM;
+        const icoSvg2 = icoWrap2.querySelector("svg");
+        if (icoSvg2) icoSvg2.classList.add("cam-ico");
+        const text = document.createElement("span");
+        text.className = "cam-item-text";
+        text.textContent = g.name || `Канал ${g.channel}`;
+        const idEl = document.createElement("span");
+        idEl.className = "cam-item-id";
+        idEl.textContent = `#${g.channel}`;
+        const dot = document.createElement("span");
+        dot.className = "cam-dot";
+        item.append(arrow2, icoSvg2 || icoWrap2, text, idEl, dot);
+        item.addEventListener("click", () => {
+          if (this._tab === "archive") this._archiveSelectChannel(g.cid);
+          else this._assignFromSidebar(g.cid);
+        });
+        item.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          if (this._tab === "live") this._openSingle(g.cid);
+        });
+        this._camList.appendChild(item);
+        this._sideItems.set(g.cid, { item, dot, channel: g.channel, entryId: g.entry_id, deviceName: dev.name });
+      }
     }
     if (this._sideCount) this._sideCount.textContent = `${this._channelGroups.length}`;
     if (this._camSearch && this._camSearch.value) this._filterSidebar();
@@ -995,6 +1695,7 @@ class HikGatewayPanel extends HTMLElement {
 
   _renderGrid() {
     if (!this._grid) return;
+    const sounds = Array.from(this._soundChannels);
     this._stopAllSessions();
     this._cells.clear();
     this._grid.innerHTML = "";
@@ -1008,7 +1709,12 @@ class HikGatewayPanel extends HTMLElement {
       this._grid.appendChild(el);
     }
     this._updateSidebarHighlight();
-    this._startAllCells();
+    this._pruneSounds();
+    for (const key of sounds) {
+      if (this._soundChannels.has(key)) this._restartSound(key);
+    }
+    this._updateSoundButtons();
+    if (this._tab === "live") this._startAllCells();
   }
 
   _buildCellElement(index, channel) {
@@ -1018,7 +1724,7 @@ class HikGatewayPanel extends HTMLElement {
       const st = q ? g.states[q] : null;
       if (st) {
         const tile = this._createTile(g, q, st, index);
-        this._cells.set(index, { el: tile, channel: g.channel, entityId: st.entity_id, quality: q });
+        this._cells.set(index, { el: tile, channel: g.cid, entityId: st.entity_id, quality: q });
         return tile;
       }
     }
@@ -1079,7 +1785,7 @@ class HikGatewayPanel extends HTMLElement {
     bottom.className = "overlay-bottom";
     const metaEl = document.createElement("div");
     metaEl.className = "cam-meta";
-    metaEl.textContent = [model, `канал ${g.channel}`].filter(Boolean).join(" · ");
+    metaEl.textContent = [model, `канал ${g.channel}`, quality === "main" ? "основной" : "суб"].filter(Boolean).join(" · ");
     const actions = document.createElement("div");
     actions.className = "tile-actions";
     const btnQuality = document.createElement("button");
@@ -1087,6 +1793,14 @@ class HikGatewayPanel extends HTMLElement {
     btnQuality.dataset.q = quality;
     btnQuality.textContent = quality === "main" ? "Основной" : "Суб";
     btnQuality.title = "Переключить поток (суб/основной)";
+    const btnSound = document.createElement("button");
+    btnSound.className = "icon-btn act-sound" + (this._soundChannels.has(String(g.cid)) ? " active" : "");
+    btnSound.title = "Звук камеры (можно включать у нескольких камер)";
+    btnSound.innerHTML = this._soundChannels.has(String(g.cid)) ? ICON_VOLUME_ON : ICON_VOLUME_OFF;
+    const btnPip = document.createElement("button");
+    btnPip.className = "icon-btn act-pip";
+    btnPip.title = "Картинка в картинке (поверх приложений)";
+    btnPip.innerHTML = ICON_PIP;
     const btnSettings = document.createElement("button");
     btnSettings.className = "icon-btn act-settings";
     btnSettings.title = "Настройки камеры";
@@ -1103,29 +1817,33 @@ class HikGatewayPanel extends HTMLElement {
     btnRemove.className = "icon-btn danger act-remove";
     btnRemove.title = "Убрать камеру из ячейки";
     btnRemove.innerHTML = ICON_CLOSE;
-    actions.append(btnQuality, btnSettings, btnReload, btnFocus, btnRemove);
+    actions.append(btnQuality, btnSound, btnPip, btnSettings, btnReload, btnFocus, btnRemove);
     bottom.append(metaEl, actions);
     wrap.append(video, spinner, errBox, top, bottom);
     tile.append(wrap);
 
     const stop = (e) => e.stopPropagation();
     btnQuality.addEventListener("click", (e) => { stop(e); this._toggleCellQuality(index); });
-    btnSettings.addEventListener("click", (e) => { stop(e); this._openSettings(g.channel, index); });
+    btnSound.addEventListener("click", (e) => { stop(e); this._toggleSound(g.cid, index); });
+    btnPip.addEventListener("click", (e) => { stop(e); this._togglePip(video); });
+    btnSettings.addEventListener("click", (e) => { stop(e); this._openSettings(g.cid, index); });
     btnReload.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
     btnFocus.addEventListener("click", (e) => {
       stop(e);
       if (this._layout === 1) this._setLayout(this._prevLayout && this._prevLayout !== 1 ? this._prevLayout : 4);
-      else this._openSingle(g.channel);
+      else this._openSingle(g.cid);
     });
     btnRemove.addEventListener("click", (e) => { stop(e); this._assignCell(index, null); });
     btnRetry.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
     tile.addEventListener("click", (e) => { e.stopPropagation(); this._selectCell(index, false); });
     tile.addEventListener("dblclick", (e) => {
       e.stopPropagation();
-      if (this._layout !== 1) this._openSingle(g.channel);
+      if (this._layout !== 1) this._openSingle(g.cid);
     });
+    video.addEventListener("enterpictureinpicture", () => btnPip.classList.add("active"));
+    video.addEventListener("leavepictureinpicture", () => btnPip.classList.remove("active"));
 
-    this._sessions.set(index, new StreamSession(this, entityId, tile, index, g.channel));
+    this._sessions.set(index, new StreamSession(this, entityId, tile, index, g.cid));
     return tile;
   }
 
@@ -1181,15 +1899,17 @@ class HikGatewayPanel extends HTMLElement {
     const newEl = this._buildCellElement(index, channel || null);
     this._grid.insertBefore(newEl, ref);
     newEl.classList.toggle("selected", this._activeCell === index);
-    if (channel) this._startCell(index);
+    if (channel && this._tab === "live") this._startCell(index);
   }
 
   _assignCell(index, channel) {
     if (index == null || index < 0 || index >= this._layout) return;
-    if (this._layout === 1) this._singleChannel = channel ? String(channel) : null;
-    else this._assignments[index] = channel ? String(channel) : null;
+    const cid = channel ? this._resolveCid(channel) : null;
+    if (this._layout === 1) this._singleChannel = cid;
+    else this._assignments[index] = cid;
     this._savePrefs();
-    this._replaceCell(index, channel || null);
+    this._replaceCell(index, cid);
+    this._pruneSounds();
     if (channel) {
       const next = this._firstEmptyIndex();
       this._activeCell = next != null ? next : null;
@@ -1236,11 +1956,11 @@ class HikGatewayPanel extends HTMLElement {
         name.textContent = g.name || `Канал ${g.channel}`;
         const meta = document.createElement("span");
         meta.className = "p-meta";
-        meta.textContent = `#${g.channel}`;
+        meta.textContent = `${g.device_name || ""} #${g.channel}`.trim();
         const dot = document.createElement("span");
         dot.className = "cam-dot" + (this._isGroupOnline(g) ? " online" : " offline");
         btn.append(svg || ico, name, meta, dot);
-        btn.addEventListener("click", () => { const idx = this._pickerCell; this._closePicker(); this._assignCell(idx, g.channel); });
+        btn.addEventListener("click", () => { const idx = this._pickerCell; this._closePicker(); this._assignCell(idx, g.cid); });
         this._pickerList.appendChild(btn);
       }
     }
@@ -1280,7 +2000,7 @@ class HikGatewayPanel extends HTMLElement {
     const s = this._settings[ch] || {};
     const codecs = (s.codecs && typeof s.codecs === "object") ? s.codecs : {};
     const codec = codecs[quality] === "H.265" ? "H.265" : "H.264";
-    this._settingsTitle.textContent = `Настройки: ${g.name || ("Канал " + ch)} (#${ch})`;
+    this._settingsTitle.textContent = `Настройки: ${g.name || ("Канал " + g.channel)} (${g.device_name || "Регистратор"} · #${g.channel})`;
     const setActive = (id, val) => {
       const box = this.shadowRoot.getElementById(id);
       if (!box) return;
@@ -1344,7 +2064,7 @@ class HikGatewayPanel extends HTMLElement {
       if (prev === codec) return;
       this._showToast(`Меняю кодек ${quality === "main" ? "основного" : "суб"}-потока на ${codec}…`, 4000);
       const promise = this._hass.callService("hik_gateway", "set_stream_codec", {
-        channel: Number(ch), stream: quality, codec,
+        entry_id: g.entry_id, channel: Number(g.channel), stream: quality, codec,
       });
       Promise.resolve(promise).then(() => {
         this._showToast(`Кодек ${quality === "main" ? "основного" : "суб"}-потока изменён на ${codec}`);
@@ -1370,6 +2090,9 @@ class HikGatewayPanel extends HTMLElement {
     const indices = Array.from(this._cells.entries()).filter(([, cell]) => cell.channel === ch).map(([i]) => i);
     for (const index of indices) this._replaceCell(index, ch);
     for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === this._activeCell);
+    if (this._soundChannels.has(ch)) this._restartSound(ch);
+    this._pruneSounds();
+    this._updateSoundButtons();
     this._updateSidebarHighlight();
   }
 
@@ -1390,7 +2113,7 @@ class HikGatewayPanel extends HTMLElement {
     const g = this._group(channel);
     if (!g) return;
     if (this._layout !== 1) this._prevLayout = this._layout;
-    this._singleChannel = String(channel);
+    this._singleChannel = this._resolveCid(channel) || String(channel);
     this._layout = 1;
     this._savePrefs();
     this._closePicker();
@@ -1426,13 +2149,18 @@ class HikGatewayPanel extends HTMLElement {
   }
 
   _updateSubtitle() {
-    if (this._statusInfo) this._statusInfo.textContent = `Hikvision DS-N208P(C) · камер: ${this._channelGroups.length}`;
+    if (this._statusInfo) {
+      const devCount = new Set(this._channelGroups.map((g) => g.entry_id || "default")).size;
+      this._statusInfo.textContent = devCount > 1
+        ? `Hikvision · регистраторов: ${devCount} · камер: ${this._channelGroups.length}`
+        : `Hikvision DS-N208P(C) · камер: ${this._channelGroups.length}`;
+    }
   }
 
   _updateStates() {
     if (!this._rendered || !this._hass) return;
     const groups = this._readChannels();
-    const key = groups.map((g) => `${g.channel}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}:${g.name}`).join("|");
+    const key = groups.map((g) => `${g.cid}:${g.states.sub ? g.states.sub.entity_id : ""}:${g.states.main ? g.states.main.entity_id : ""}:${g.name}:${g.device_name}`).join("|");
     if (key !== this._channelsKey) {
       this._syncChannels();
       return;
@@ -1441,7 +2169,7 @@ class HikGatewayPanel extends HTMLElement {
     for (const g of groups) {
       const online = this._isGroupOnline(g);
       if (online) onlineGroups++;
-      const side = this._sideItems.get(g.channel);
+      const side = this._sideItems.get(g.cid);
       if (side) {
         side.dot.classList.toggle("online", online);
         side.dot.classList.toggle("offline", !online);
@@ -1463,7 +2191,7 @@ class HikGatewayPanel extends HTMLElement {
       if (offline) {
         if (s.active) s.stop();
         s._setStatus("error", "Не в сети");
-      } else if (!s.active && !s.failed) {
+      } else if (this._tab === "live" && !s.active && !s.failed) {
         s.ensureStarted();
       }
     }

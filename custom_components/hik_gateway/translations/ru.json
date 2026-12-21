@@ -16,7 +16,7 @@
       }
     },
     "abort": {
-      "already_configured": "Hik Gateway уже настроен — измените параметры в «Настроить»"
+      "already_configured": "Этот регистратор уже добавлен"
     },
     "error": {
       "invalid_host": "Некорректный адрес регистратора",

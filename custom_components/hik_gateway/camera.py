@@ -21,10 +21,10 @@ QUALITY_LABEL = {"main": "основной", "sub": "суб"}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
-    data = hass.data[DOMAIN]
-    cfg = data["config"]
-    client: HikGatewayClient = data["client"]
-    coordinator: HikCoordinator = data["coordinator"]
+    entry_data = (hass.data[DOMAIN].get("entries") or {})[entry.entry_id]
+    cfg = entry_data["cfg"]
+    client: HikGatewayClient = entry_data["client"]
+    coordinator: HikCoordinator = entry_data["coordinator"]
     primary_quality = cfg.get("stream_type") if cfg.get("stream_type") in ("main", "sub") else "sub"
     alt_quality = "main" if primary_quality == "sub" else "sub"
     entities = []
@@ -103,6 +103,9 @@ class HikCamera(Camera):
     def extra_state_attributes(self) -> dict:
         return {
             "integration": DOMAIN,
+            "entry_id": self.coordinator.entry_id,
+            "device_name": self._cfg.get("name") or "Регистратор",
+            "dvr_host": self._cfg.get("host") or "",
             "channel": self._channel_id,
             "channel_name": self._channel_name,
             "quality": self._quality,
