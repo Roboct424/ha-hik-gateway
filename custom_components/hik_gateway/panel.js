@@ -24,7 +24,6 @@ const ICON_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const ICON_STAGE_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 4v13M2.5 10.5h19"/><path d="M8 20.5h8M12 17v3.5"/></svg>`;
 const ICON_VOLUME_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>`;
 const ICON_VOLUME_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>`;
-const ICON_PIP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="12" y="10" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg>`;
 const ICON_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
 const ICON_COLLAPSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>`;
 const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>`;
@@ -156,7 +155,9 @@ const STYLE = `
   .overlay-top, .overlay-bottom { position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease; }
   .overlay-top { top: 0; padding: 5px 9px 16px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0)); }
   .overlay-bottom { bottom: 0; padding: 24px 5px 5px 9px; background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0)); }
-  .tile:hover .overlay-top, .tile:hover .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
+  @media (hover: hover) {
+    .tile:hover .overlay-top, .tile:hover .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
+  }
   @media (hover: none) {
     .tile.selected .overlay-top, .tile.selected .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
   }
@@ -246,6 +247,32 @@ const STYLE = `
     .grid[data-layout="1"] .tile, .grid[data-layout="1"] .empty-cell { height: calc(100vh - 140px); aspect-ratio: auto; }
     .grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
     .grid[data-layout="6"], .grid[data-layout="9"], .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+
+    /* В полноэкранном режиме на телефоне сетка снова занимает весь экран, без прокрутки и карточек 16:9 */
+    .app:fullscreen .workspace { flex: 1; min-height: 0; }
+    .app:fullscreen .stage, .stage:fullscreen { overflow: hidden; }
+    .app:fullscreen .grid, .stage:fullscreen .grid {
+      height: 100%; flex: 1 1 auto; align-content: stretch; grid-auto-rows: minmax(0, 1fr);
+    }
+    .app:fullscreen .grid .tile, .app:fullscreen .grid .empty-cell,
+    .stage:fullscreen .grid .tile, .stage:fullscreen .grid .empty-cell {
+      height: 100%; aspect-ratio: auto;
+    }
+    .app:fullscreen .grid[data-layout="1"], .stage:fullscreen .grid[data-layout="1"] {
+      grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    }
+    .app:fullscreen .grid[data-layout="4"], .stage:fullscreen .grid[data-layout="4"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .app:fullscreen .grid[data-layout="6"], .stage:fullscreen .grid[data-layout="6"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .app:fullscreen .grid[data-layout="9"], .stage:fullscreen .grid[data-layout="9"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .app:fullscreen .grid[data-layout="16"], .stage:fullscreen .grid[data-layout="16"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
   }
 `;
 
@@ -272,6 +299,7 @@ class StreamSession {
     this._stalledSince = 0;
     this._lastTime = -1;
     this._lastToastTs = 0;
+    this._pipPaused = false;
   }
 
   _startSyncCorrector(token) {
@@ -349,6 +377,7 @@ class StreamSession {
     this._watchdog = setInterval(() => {
       if (token !== this._token || !this.active) return;
       if (!this.tile.isConnected) return;
+      if (document.hidden || this._pipPaused) return;
       const v = this.video;
       if (!v) return;
       const t = v.currentTime || 0;
@@ -379,6 +408,16 @@ class StreamSession {
     if (!this.tile.isConnected) return;
     if (this.active || this.failed || this.panel._isOffline(this.entityId)) return;
     this.start(false);
+  }
+
+  resumePlayback() {
+    this._lastTime = -1;
+    this._stalledSince = 0;
+    if (!this.active) return;
+    try {
+      const p = this.video.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* ignore */ }
   }
 
   async start(force) {
@@ -727,14 +766,42 @@ class HikGatewayPanel extends HTMLElement {
       if (this._pickerCell != null) this._closePicker();
     };
     this._onResize = () => this._fitHeight();
+    this._onFsChange = () => this._afterViewportChange();
+    this._onVisibility = () => { if (!document.hidden) this._afterViewportChange(); };
+    this._onPageShow = () => this._afterViewportChange();
+    this._selectTimer = null;
+    this._pipVideo = null;
+    this._vpTimers = [];
     this._rendered = false;
   }
 
   _fitHeight() {
-    if (!this.isConnected) return;
+    if (!this.isConnected || document.hidden) return;
+    if (document.fullscreenElement) return;
     const top = Math.max(0, Math.round(this.getBoundingClientRect().top));
-    const h = Math.max(320, Math.round(window.innerHeight - top));
+    const vv = window.visualViewport;
+    const vh = (vv && vv.height) ? vv.height : window.innerHeight;
+    const h = Math.max(320, Math.round(vh - top));
     this.style.height = h + "px";
+  }
+
+  _afterViewportChange() {
+    for (const t of this._vpTimers) clearTimeout(t);
+    this._vpTimers = [];
+    for (const ms of [0, 120, 350, 800]) {
+      this._vpTimers.push(setTimeout(() => this._fitHeight(), ms));
+    }
+    if (document.hidden) return;
+    if (!this._pipVideo && !document.pictureInPictureElement) {
+      for (const s of this._sessions.values()) {
+        if (!s.active || s._pipPaused) continue;
+        if (s.video && s.video.paused) s.resumePlayback();
+      }
+    }
+  }
+
+  _isTouch() {
+    try { return !!(window.matchMedia && window.matchMedia("(hover: none)").matches); } catch (e) { return false; }
   }
 
   set hass(hass) {
@@ -754,6 +821,12 @@ class HikGatewayPanel extends HTMLElement {
     this._startClock();
     window.addEventListener("keydown", this._onKey);
     window.addEventListener("resize", this._onResize);
+    window.addEventListener("orientationchange", this._onResize);
+    window.addEventListener("pageshow", this._onPageShow);
+    document.addEventListener("visibilitychange", this._onVisibility);
+    document.addEventListener("fullscreenchange", this._onFsChange);
+    document.addEventListener("webkitfullscreenchange", this._onFsChange);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", this._onResize);
     setTimeout(() => this._fitHeight(), 120);
     setTimeout(() => this._fitHeight(), 600);
     this._syncChannels();
@@ -763,8 +836,17 @@ class HikGatewayPanel extends HTMLElement {
   disconnectedCallback() {
     if (this._clockTimer) { clearInterval(this._clockTimer); this._clockTimer = null; }
     if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = null; }
+    if (this._selectTimer) { clearTimeout(this._selectTimer); this._selectTimer = null; }
+    for (const t of this._vpTimers) clearTimeout(t);
+    this._vpTimers = [];
     window.removeEventListener("keydown", this._onKey);
     window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("orientationchange", this._onResize);
+    window.removeEventListener("pageshow", this._onPageShow);
+    document.removeEventListener("visibilitychange", this._onVisibility);
+    document.removeEventListener("fullscreenchange", this._onFsChange);
+    document.removeEventListener("webkitfullscreenchange", this._onFsChange);
+    if (window.visualViewport) window.visualViewport.removeEventListener("resize", this._onResize);
     this._stopAllSessions();
     for (const key of Array.from(this._soundChannels)) this._stopSound(key);
     this._soundChannels.clear();
@@ -975,6 +1057,9 @@ class HikGatewayPanel extends HTMLElement {
     this._dvrClose.addEventListener("click", () => this._closeDvrSettings());
     this._dvrBackdrop.addEventListener("click", (e) => { if (e.target === this._dvrBackdrop) this._closeDvrSettings(); });
     this._btnRefresh.addEventListener("click", () => this._restartAll());
+    this._stage.addEventListener("click", (e) => {
+      if (e.target === this._stage || e.target === this._grid) this._clearSelection();
+    });
     this._btnFs.addEventListener("click", () => {
       const app = this.shadowRoot.querySelector(".app");
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -987,7 +1072,6 @@ class HikGatewayPanel extends HTMLElement {
         stage.requestFullscreen().then(() => setTimeout(() => this._fitHeight(), 100)).catch(() => {});
       }
     });
-    document.addEventListener("fullscreenchange", () => { setTimeout(() => this._fitHeight(), 100); });
     for (const btn of this._layoutBtns) {
       btn.addEventListener("click", () => this._setLayout(parseInt(btn.dataset.layout, 10)));
     }
@@ -1060,24 +1144,6 @@ class HikGatewayPanel extends HTMLElement {
       this._toastTimer = null;
       if (this._toastEl) this._toastEl.hidden = true;
     }, ms || 6000);
-  }
-
-  async _togglePip(video) {
-    if (!video) return;
-    try {
-      if (document.pictureInPictureElement === video) {
-        await document.exitPictureInPicture();
-        return;
-      }
-      if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        await video.requestPictureInPicture();
-      } else {
-        this._showToast("Браузер не поддерживает картинку в картинке", 4000);
-      }
-    } catch (e) {
-      this._showToast("PiP недоступен: " + ((e && e.message) || "ошибка"), 4000);
-    }
   }
 
   _toggleSound(channel, cellIndex) {
@@ -1797,10 +1863,6 @@ class HikGatewayPanel extends HTMLElement {
     btnSound.className = "icon-btn act-sound" + (this._soundChannels.has(String(g.cid)) ? " active" : "");
     btnSound.title = "Звук камеры (можно включать у нескольких камер)";
     btnSound.innerHTML = this._soundChannels.has(String(g.cid)) ? ICON_VOLUME_ON : ICON_VOLUME_OFF;
-    const btnPip = document.createElement("button");
-    btnPip.className = "icon-btn act-pip";
-    btnPip.title = "Картинка в картинке (поверх приложений)";
-    btnPip.innerHTML = ICON_PIP;
     const btnSettings = document.createElement("button");
     btnSettings.className = "icon-btn act-settings";
     btnSettings.title = "Настройки камеры";
@@ -1817,7 +1879,7 @@ class HikGatewayPanel extends HTMLElement {
     btnRemove.className = "icon-btn danger act-remove";
     btnRemove.title = "Убрать камеру из ячейки";
     btnRemove.innerHTML = ICON_CLOSE;
-    actions.append(btnQuality, btnSound, btnPip, btnSettings, btnReload, btnFocus, btnRemove);
+    actions.append(btnQuality, btnSound, btnSettings, btnReload, btnFocus, btnRemove);
     bottom.append(metaEl, actions);
     wrap.append(video, spinner, errBox, top, bottom);
     tile.append(wrap);
@@ -1825,7 +1887,6 @@ class HikGatewayPanel extends HTMLElement {
     const stop = (e) => e.stopPropagation();
     btnQuality.addEventListener("click", (e) => { stop(e); this._toggleCellQuality(index); });
     btnSound.addEventListener("click", (e) => { stop(e); this._toggleSound(g.cid, index); });
-    btnPip.addEventListener("click", (e) => { stop(e); this._togglePip(video); });
     btnSettings.addEventListener("click", (e) => { stop(e); this._openSettings(g.cid, index); });
     btnReload.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
     btnFocus.addEventListener("click", (e) => {
@@ -1835,13 +1896,33 @@ class HikGatewayPanel extends HTMLElement {
     });
     btnRemove.addEventListener("click", (e) => { stop(e); this._assignCell(index, null); });
     btnRetry.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
+    tile.addEventListener("pointerdown", () => { if (this._isTouch()) this._scheduleDeselect(); }, true);
     tile.addEventListener("click", (e) => { e.stopPropagation(); this._selectCell(index, false); });
     tile.addEventListener("dblclick", (e) => {
       e.stopPropagation();
       if (this._layout !== 1) this._openSingle(g.cid);
     });
-    video.addEventListener("enterpictureinpicture", () => btnPip.classList.add("active"));
-    video.addEventListener("leavepictureinpicture", () => btnPip.classList.remove("active"));
+    // Автоматический PiP браузера (телефон, полноэкранный режим + выход из приложения):
+    // оставляем играть только камеру в PiP-окне, остальные временно приостанавливаем.
+    video.addEventListener("enterpictureinpicture", () => {
+      this._pipVideo = video;
+      for (const s of this._sessions.values()) {
+        if (s.video && s.video !== video) {
+          s._pipPaused = true;
+          try { s.video.pause(); } catch (e) { /* ignore */ }
+        }
+      }
+    });
+    video.addEventListener("leavepictureinpicture", () => {
+      if (this._pipVideo === video) this._pipVideo = null;
+      for (const s of this._sessions.values()) {
+        if (s._pipPaused) {
+          s._pipPaused = false;
+          if (!document.pictureInPictureElement) s.resumePlayback();
+        }
+      }
+      this._afterViewportChange();
+    });
 
     this._sessions.set(index, new StreamSession(this, entityId, tile, index, g.cid));
     return tile;
@@ -1869,8 +1950,26 @@ class HikGatewayPanel extends HTMLElement {
       cell.el.classList.toggle("selected", i === index);
     }
     this._updateSidebarHighlight();
+    if (!openPicker) this._scheduleDeselect();
+    else if (this._selectTimer) { clearTimeout(this._selectTimer); this._selectTimer = null; }
     const cell = this._cells.get(index);
     if (openPicker && cell && !cell.channel) this._openPicker(index);
+  }
+
+  _scheduleDeselect() {
+    if (this._selectTimer) { clearTimeout(this._selectTimer); this._selectTimer = null; }
+    if (!this._isTouch()) return;
+    this._selectTimer = setTimeout(() => {
+      this._selectTimer = null;
+      if (this._pickerCell != null || this._settingsChannel != null || this._dvrEntryId != null) return;
+      this._clearSelection();
+    }, 4000);
+  }
+
+  _clearSelection() {
+    this._activeCell = null;
+    for (const cell of this._cells.values()) cell.el.classList.remove("selected");
+    this._updateSidebarHighlight();
   }
 
   _updateSidebarHighlight() {
@@ -1921,6 +2020,7 @@ class HikGatewayPanel extends HTMLElement {
       for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === index);
     }
     this._updateSidebarHighlight();
+    this._scheduleDeselect();
   }
 
   _assignFromSidebar(channel) {
@@ -1970,6 +2070,7 @@ class HikGatewayPanel extends HTMLElement {
   _closePicker() {
     this._pickerCell = null;
     if (this._pickerBackdrop) this._pickerBackdrop.hidden = true;
+    this._scheduleDeselect();
   }
 
   _cellQualityForChannel(channel) {
