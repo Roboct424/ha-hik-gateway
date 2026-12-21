@@ -1,5 +1,6 @@
 const HLS_SCRIPT = "/hik_gateway/hls.min.js";
 const LAYOUTS = [1, 4, 6, 9, 16];
+const DEFAULT_SETTINGS = { latency: "auto", protocol: "auto", codecs: {} };
 
 function loadHls() {
   if (window.Hls) return Promise.resolve(window.Hls);
@@ -20,10 +21,12 @@ const ICON_CAM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/><path d="M9.5 9.5v5M7 12h5"/></svg>`;
 const ICON_REFRESH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>`;
 const ICON_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`;
+const ICON_STAGE_FS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
 const ICON_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
 const ICON_COLLAPSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>`;
 const ICON_RELOAD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>`;
 const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+const ICON_GEAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.2.47.62.83 1.11 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.97z"/></svg>`;
 
 const STYLE = `
   :host { display: block; height: 100%; overflow: hidden; background: #14181f; color: #d9e1ec; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; font-size: 13px; }
@@ -32,20 +35,31 @@ const STYLE = `
   .app:fullscreen { width: 100vw; height: 100vh; }
   button { font-family: inherit; cursor: pointer; }
 
-  .titlebar { display: flex; align-items: center; gap: 16px; padding: 0 14px; min-height: 48px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
-  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1; padding: 6px 0; }
-  .logo { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #2a6fd6; color: #fff; flex: none; }
-  .logo svg { width: 19px; height: 19px; }
-  .app-title { font-size: 15px; font-weight: 600; color: #f0f4fa; line-height: 1.15; }
-  .app-sub { font-size: 11px; color: #8797ad; margin-top: 2px; }
-  .tb-tabs { display: flex; align-items: stretch; height: 48px; gap: 2px; }
-  .tab { display: inline-flex; align-items: center; padding: 0 14px; font-size: 12.5px; font-weight: 600; color: #8fa0b8; border-bottom: 2px solid transparent; }
-  .tab.active { color: #eaf2fc; border-bottom-color: #3b8ef3; background: rgba(59, 142, 243, 0.08); }
-  .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
-  .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 4px; border: 1px solid #354152; background: #242c37; color: #d3deec; font-size: 12px; font-weight: 600; transition: all .12s ease; }
+  .titlebar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 44px; background: #1d232c; border-bottom: 1px solid #2c3542; flex-wrap: wrap; }
+  .tb-left { display: flex; align-items: center; gap: 9px; min-width: 170px; flex: 1; }
+  .logo { width: 30px; height: 30px; border-radius: 5px; display: grid; place-items: center; background: #2a6fd6; color: #fff; flex: none; }
+  .logo svg { width: 18px; height: 18px; }
+  .tb-titles { min-width: 0; }
+  .app-title { font-size: 14px; font-weight: 600; color: #f0f4fa; line-height: 1.15; white-space: nowrap; }
+  .app-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: #8797ad; margin-top: 2px; line-height: 1.2; }
+  .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 9px; border-radius: 4px; border: 1px solid #354152; background: #242c37; color: #d3deec; font-size: 12px; font-weight: 600; transition: all .12s ease; }
   .tb-btn svg { width: 15px; height: 15px; }
   .tb-btn:hover { background: #2c3745; border-color: #4a5b73; color: #fff; }
-  .tb-btn.icon { width: 32px; padding: 0; }
+  .tb-btn.icon { width: 30px; padding: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #8fdca4; white-space: nowrap; }
+  .pill.offline { color: #f2a2a2; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .sb-sep { width: 1px; height: 12px; background: #3a475a; }
+  .status-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clock { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; margin: 0 2px; }
+  .clock .time { font-size: 12.5px; font-weight: 600; color: #e6eef9; }
+  .clock .date { font-size: 10.5px; color: #8596ad; }
+  .layout-group { display: inline-flex; align-items: center; height: 24px; border: 1px solid #354152; border-radius: 3px; overflow: hidden; background: #242c37; }
+  .layout-btn { min-width: 25px; height: 22px; padding: 0 4px; border: none; background: transparent; color: #9bacc2; font-size: 11px; font-weight: 700; }
+  .layout-btn + .layout-btn { border-left: 1px solid #354152; }
+  .layout-btn:hover { color: #fff; background: #2c3745; }
+  .layout-btn.active { background: #2a6fd6; color: #fff; }
 
   .workspace { flex: 1; display: flex; min-height: 0; }
   .sidebar { width: 236px; flex: none; background: #1a2029; border-right: 1px solid #2b3442; display: flex; flex-direction: column; min-height: 0; }
@@ -57,6 +71,7 @@ const STYLE = `
   .side-search { padding: 6px 10px 8px; }
   .side-search input { width: 100%; height: 28px; border-radius: 4px; border: 1px solid #303b4b; background: #131820; color: #dbe6f4; padding: 0 8px; font-size: 12px; outline: none; }
   .side-search input:focus { border-color: #3b8ef3; }
+  .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
   .cam-list { flex: 1; overflow: auto; padding: 2px 6px 8px; }
   .cam-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; border-left: 2px solid transparent; cursor: pointer; user-select: none; }
   .cam-item:hover { background: #242c38; }
@@ -70,10 +85,10 @@ const STYLE = `
   .cam-dot.online { background: #22c55e; box-shadow: 0 0 5px rgba(34,197,94,0.7); }
   .cam-dot.offline { background: #ef4444; }
   .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
-  .side-hint { padding: 0 12px 8px; font-size: 11px; color: #7f92aa; line-height: 1.35; }
 
-  .stage { flex: 1; min-width: 0; min-height: 0; padding: 6px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
-  .grid { display: grid; gap: 2px; flex: 1; min-height: 0; height: 100%; align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
+  .stage { flex: 1; min-width: 0; min-height: 0; padding: 1px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
+  .stage:fullscreen { width: 100vw; height: 100vh; padding: 1px; background: #0e1218; }
+  .grid { display: grid; gap: 1px; flex: 1; min-height: 0; height: 100%; align-content: stretch; grid-auto-rows: minmax(0, 1fr); }
   .grid[data-layout="1"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .grid[data-layout="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
   .grid[data-layout="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
@@ -81,74 +96,58 @@ const STYLE = `
   .grid[data-layout="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
   .tile { position: relative; background: #000; overflow: hidden; min-width: 0; min-height: 0; height: 100%; cursor: pointer; }
   .tile.selected { box-shadow: inset 0 0 0 2px #3b8ef3; }
-  .empty-cell { height: 100%; background: #10151d; border: 1px dashed #2c3849; border-radius: 0; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; min-height: 0; }
+  .empty-cell { height: 100%; background: #10151d; border: 1px dashed #2c3849; display: flex; align-items: center; justify-content: center; color: #7f92aa; cursor: pointer; transition: all .12s ease; min-width: 0; min-height: 0; }
   .empty-cell:hover { border-color: #3b8ef3; background: #131c28; color: #bcd4f2; }
   .empty-cell.selected { border-color: #3b8ef3; border-style: solid; box-shadow: inset 0 0 0 1px rgba(59,142,243,0.35); }
-  .empty-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; }
-  .empty-inner svg { width: 26px; height: 26px; opacity: 0.75; }
-  .empty-title { font-size: 12.5px; font-weight: 600; }
-  .empty-sub { font-size: 10.5px; color: #63758c; }
-  .overlay-top, .overlay-bottom { position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease; }
-  .overlay-top { top: 0; padding: 6px 10px 14px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0)); }
-  .overlay-bottom { bottom: 0; padding: 22px 6px 5px 10px; background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0)); }
-  .tile:hover .overlay-top, .tile:hover .overlay-bottom,
-  .tile.selected .overlay-top, .tile.selected .overlay-bottom,
-  .tile:focus-within .overlay-top, .tile:focus-within .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
+  .empty-inner { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px; text-align: center; }
+  .empty-inner svg { width: 24px; height: 24px; opacity: 0.75; }
+  .empty-title { font-size: 12px; font-weight: 600; }
+  .empty-sub { font-size: 10px; color: #63758c; }
+
+  .overlay-top, .overlay-bottom { position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease; }
+  .overlay-top { top: 0; padding: 5px 9px 16px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0)); }
+  .overlay-bottom { bottom: 0; padding: 24px 5px 5px 9px; background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0)); }
+  .tile:hover .overlay-top, .tile:hover .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
+  @media (hover: none) {
+    .tile.selected .overlay-top, .tile.selected .overlay-bottom { opacity: 1; visibility: visible; pointer-events: auto; }
+  }
   .cam-name { font-size: 12px; font-weight: 600; color: #f0f5fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
-  .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #9db0c9; }
-  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7d8ea5; }
-  .tile[data-status="live"] .status { color: #6fd08c; }
+  .status { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 10.5px; font-weight: 600; color: #dbe7f6; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #9fb0c6; }
+  .tile[data-status="live"] .status { color: #7ee29b; }
   .tile[data-status="live"] .status::before { background: #22c55e; box-shadow: 0 0 5px rgba(34,197,94,0.8); }
-  .tile[data-status="connecting"] .status { color: #e6b85c; }
+  .tile[data-status="connecting"] .status { color: #f0c96a; }
   .tile[data-status="connecting"] .status::before { background: #eab308; animation: pulse 1s infinite; }
-  .tile[data-status="error"] .status, .tile.offline .status { color: #f08a8a; }
+  .tile[data-status="error"] .status, .tile.offline .status { color: #f4a3a3; }
   .tile[data-status="error"] .status::before, .tile.offline .status::before { background: #ef4444; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
   .tile .video-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; }
-  .video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+  .video { width: 100%; height: 100%; object-fit: fill; background: #000; display: block; }
   .tile.offline .video { opacity: 0.2; }
-  .cam-meta { font-size: 10.5px; color: #b8c9df; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+  .cam-meta { font-size: 10.5px; color: #c3d3e8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
   .tile-actions { display: flex; align-items: center; gap: 3px; flex: none; }
-  .quality-btn { height: 20px; padding: 0 6px; border-radius: 3px; border: 1px solid #354152; background: #242c37; color: #b9cbe3; font-size: 10px; font-weight: 700; white-space: nowrap; }
-  .quality-btn:hover { background: #2c3a4c; border-color: #4b5c73; color: #fff; }
-  .quality-btn[data-q="main"] { border-color: #3b6ea8; color: #9ecbff; }
-  .icon-btn { width: 21px; height: 21px; border-radius: 3px; border: 1px solid transparent; background: transparent; color: #9fb2ca; display: grid; place-items: center; padding: 0; transition: all .12s ease; }
+  .quality-btn { height: 20px; padding: 0 6px; border-radius: 3px; border: 1px solid rgba(160,185,215,0.45); background: rgba(16,24,35,0.72); color: #e1edfc; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .quality-btn:hover { background: rgba(38,58,84,0.9); color: #fff; }
+  .icon-btn { width: 21px; height: 21px; border-radius: 3px; border: 1px solid transparent; background: rgba(16,24,35,0.55); color: #dbe8f8; display: grid; place-items: center; padding: 0; transition: all .12s ease; }
   .icon-btn svg { width: 13px; height: 13px; }
-  .icon-btn:hover { background: #2c3745; border-color: #415169; color: #fff; }
-  .icon-btn.danger:hover { background: #4a2528; border-color: #7a3c42; color: #ffd7d7; }
-  .spinner { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.6); color: #b9cbe2; font-size: 11.5px; font-weight: 600; pointer-events: none; }
+  .icon-btn:hover { background: rgba(38,58,84,0.9); border-color: rgba(120,160,215,0.5); color: #fff; }
+  .icon-btn.danger:hover { background: #5b2a2e; border-color: #8f4b52; color: #ffd7d7; }
+  .spinner { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.45); color: #d4e4f8; font-size: 11.5px; font-weight: 600; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
   .tile[data-status="connecting"] .spinner { display: flex; }
-  .ring { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(110,168,255,0.25); border-top-color: #6ea8ff; animation: spin 0.9s linear infinite; }
+  .ring { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid rgba(110,168,255,0.25); border-top-color: #6ea8ff; animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .tile-error { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.82); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
+  .tile-error { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(8, 12, 18, 0.75); color: #f3b4b4; font-size: 12px; font-weight: 600; padding: 12px; text-align: center; }
   .tile[data-status="error"] .tile-error { display: flex; }
   .tile-error button { height: 26px; padding: 0 10px; border-radius: 3px; border: 1px solid #6b3a3a; background: #3b2325; color: #ffd9d9; font-size: 11.5px; font-weight: 600; }
-  .tile-error button:hover { background: #4d2c2f; }
   .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #7f92aa; text-align: center; padding: 40px 16px; }
   .empty[hidden] { display: none; }
   .empty h2 { margin: 0; color: #dbe6f4; font-size: 16px; font-weight: 600; }
   .empty code { background: #1c2530; border: 1px solid #344154; border-radius: 3px; padding: 2px 6px; color: #7fb7ff; }
 
-  .statusbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 34px; padding: 0 12px; background: #1d232c; border-top: 1px solid #2c3542; flex: none; flex-wrap: wrap; }
-  .sb-left, .sb-right { display: flex; align-items: center; gap: 10px; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #8fdca4; }
-  .pill.offline { color: #f2a2a2; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .sb-sep { width: 1px; height: 16px; background: #354152; }
-  .status-info { font-size: 11.5px; color: #8798af; }
-  .layout-group { display: inline-flex; align-items: center; height: 24px; border: 1px solid #354152; border-radius: 3px; overflow: hidden; background: #242c37; }
-  .layout-btn { min-width: 28px; height: 22px; padding: 0 5px; border: none; background: transparent; color: #9bacc2; font-size: 11.5px; font-weight: 700; }
-  .layout-btn + .layout-btn { border-left: 1px solid #354152; }
-  .layout-btn:hover { color: #fff; background: #2c3745; }
-  .layout-btn.active { background: #2a6fd6; color: #fff; }
-  .clock { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
-  .clock .time { font-size: 13px; font-weight: 600; color: #e6eef9; }
-  .clock .date { font-size: 11px; color: #8596ad; }
-
-  .picker-backdrop { position: fixed; inset: 0; background: rgba(4, 8, 14, 0.62); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-  .picker-backdrop[hidden] { display: none; }
-  .picker { width: min(420px, 100%); max-height: 72vh; background: #1d2530; border: 1px solid #3a4a60; border-radius: 6px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; overflow: hidden; }
+  .picker-backdrop, .settings-backdrop { position: fixed; inset: 0; background: rgba(4, 8, 14, 0.62); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 14px; }
+  .picker-backdrop[hidden], .settings-backdrop[hidden] { display: none; }
+  .picker, .settings-panel { width: min(420px, 100%); max-height: 78vh; background: #1d2530; border: 1px solid #3a4a60; border-radius: 6px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; overflow: hidden; }
+  .sett .seg-btn { flex: 1; }
   .picker-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #232d3a; border-bottom: 1px solid #334153; font-size: 13px; font-weight: 600; color: #e8eff9; }
   .picker-close { width: 24px; height: 24px; border-radius: 3px; border: none; background: transparent; color: #9fb2ca; display: grid; place-items: center; }
   .picker-close svg { width: 14px; height: 14px; }
@@ -158,40 +157,55 @@ const STYLE = `
   .picker-item:hover { background: #2a3a50; }
   .picker-item .p-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .picker-item .p-meta { color: #7f92aa; font-size: 11px; flex: none; }
-  .picker-empty { padding: 18px; text-align: center; color: #889ab2; font-size: 12px; }
-  .toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: #243449; border: 1px solid #3b8ef3;
-      color: #e6f0ff; padding: 8px 14px; border-radius: 4px; font-size: 12.5px; font-weight: 600; z-index: 120;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); max-width: 90vw; text-align: center; }
+  .settings-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .set-label { font-size: 12px; font-weight: 600; color: #c9d7ea; min-width: 120px; }
+  .seg { display: inline-flex; align-items: center; border-radius: 4px; border: 1px solid #354152; background: #242c37; overflow: hidden; }
+  .seg-btn { height: 28px; padding: 0 9px; border: none; background: transparent; color: #9bacc2; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .seg-btn + .seg-btn { border-left: 1px solid #354152; }
+  .seg-btn:hover { color: #eaf1fb; background: #2c3745; }
+  .seg-btn.active { background: #2a6fd6; color: #fff; }
+  .set-note { font-size: 11px; color: #7f92aa; line-height: 1.4; border-top: 1px solid #2c3849; padding-top: 8px; }
+  .toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: #243449; border: 1px solid #3b8ef3; color: #e6f0ff; padding: 8px 14px; border-radius: 4px; font-size: 12.5px; font-weight: 600; z-index: 120; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); max-width: 90vw; text-align: center; }
   .toast[hidden] { display: none; }
 
   @media (max-width: 900px) {
     .sidebar { width: 180px; }
-    .tb-tabs { display: none; }
     .clock .date { display: none; }
+  }
+  @media (max-width: 760px) {
+    .titlebar { padding: 5px 7px; gap: 6px; }
+    .tb-left { min-width: 0; }
+    .app-title { font-size: 13px; }
+    .app-sub { font-size: 10.5px; }
+    .status-info { display: none; }
+    .clock { display: none; }
+    .tb-btn .txt { display: none; }
+    .tb-btn { padding: 0 8px; height: 29px; }
+    .tb-btn.icon { width: 29px; }
+    .layout-btn { min-width: 24px; height: 21px; font-size: 10.5px; }
+    .layout-group { height: 23px; }
   }
   @media (max-width: 680px) {
     .sidebar { display: none; }
-    .stage { padding: 3px; overflow: auto; }
-    .tb-left { min-width: 0; }
-    .tb-btn .txt { display: none; }
-    .tb-btn { padding: 0 8px; }
-    .status-info { display: none; }
+    .stage { overflow: auto; }
     .grid { height: auto; flex: none; align-content: start; grid-auto-rows: auto; }
     .grid .tile, .grid .empty-cell { height: auto; }
-    .grid .video-wrap { aspect-ratio: 16 / 9; flex: none; }
+    .grid .tile { aspect-ratio: 16 / 9; }
     .grid .empty-cell { aspect-ratio: 16 / 9; }
-    .grid[data-layout="1"] .tile { height: calc(100vh - 150px); }
+    .grid[data-layout="1"] .tile, .grid[data-layout="1"] .empty-cell { height: calc(100vh - 140px); aspect-ratio: auto; }
     .grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
     .grid[data-layout="6"], .grid[data-layout="9"], .grid[data-layout="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
   }
 `;
 
 class StreamSession {
-  constructor(panel, entityId, tile, cellIndex) {
+  constructor(panel, entityId, tile, cellIndex, channel) {
     this.panel = panel;
     this.entityId = entityId;
     this.tile = tile;
     this.cellIndex = cellIndex;
+    this.channel = channel;
     this.video = tile.querySelector("video");
     this.statusEl = tile.querySelector(".status");
     this.connText = tile.querySelector(".conn-text");
@@ -202,12 +216,11 @@ class StreamSession {
     this.pc = null;
     this.hls = null;
     this._token = 0;
-    this._forceHls = true;
     this._watchdog = null;
     this._retryTimer = null;
     this._stalledSince = 0;
     this._lastTime = -1;
-    this._fallbacking = false;
+    this._lastToastTs = 0;
   }
 
   _setStatus(kind, text) {
@@ -242,12 +255,12 @@ class StreamSession {
     if (this._retryTimer) return;
     this._retryTimer = setTimeout(() => {
       this._retryTimer = null;
-      if (!this.active && !this.tile.isConnected) return;
+      if (!this.tile.isConnected) return;
       if (!this.active && !this.panel._isOffline(this.entityId)) {
         this.failed = false;
         this.start(true);
       }
-    }, delayMs || 12000);
+    }, delayMs || 4000);
   }
 
   _startWatchdog(token) {
@@ -271,7 +284,6 @@ class StreamSession {
       }
       if (Date.now() - this._stalledSince > 5000) {
         this._stalledSince = 0;
-        this._forceHls = true;
         this.start(true);
       }
     }, 2000);
@@ -300,23 +312,43 @@ class StreamSession {
     this.active = true;
     const token = this._token;
     this._setStatus("connecting", "Подключение…");
-    const tryWebrtcFirst = !this._forceHls;
-    const first = tryWebrtcFirst ? () => this._startWebRTC(token) : () => this._startHls(token);
-    const second = tryWebrtcFirst ? () => this._startHls(token) : () => this._startWebRTC(token);
+    const opts = this.panel._cameraOptions(this.channel);
+    let first, second;
+    if (opts.protocol === "webrtc") {
+      first = () => this._startWebRTC(token);
+      second = () => this._startHls(token);
+    } else if (opts.protocol === "hls") {
+      first = () => this._startHls(token);
+      second = () => this._startHls(token);
+    } else {
+      first = () => this._startHls(token);
+      second = () => this._startWebRTC(token);
+    }
     try {
       await first();
     } catch (err) {
       if (token !== this._token) return;
       this._cleanupTransport();
-      if (tryWebrtcFirst) this._forceHls = true;
-      try {
-        await second();
-      } catch (err2) {
-        if (token !== this._token) return;
-        this._cleanupTransport();
-        this.active = false;
-        this._fail(err2 && err2.message);
-        return;
+      if (opts.protocol === "hls") {
+        try {
+          await second();
+        } catch (err2) {
+          if (token !== this._token) return;
+          this._cleanupTransport();
+          this.active = false;
+          this._fail(err2 && err2.message);
+          return;
+        }
+      } else {
+        try {
+          await second();
+        } catch (err2) {
+          if (token !== this._token) return;
+          this._cleanupTransport();
+          this.active = false;
+          this._fail(err2 && err2.message);
+          return;
+        }
       }
     }
     if (token !== this._token || !this.active) return;
@@ -420,19 +452,6 @@ class StreamSession {
         try { const p = this.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
       }
     };
-    pc.onconnectionstatechange = () => {
-      if (token !== this._token || this.pc !== pc) return;
-      if (pc.connectionState === "failed") {
-        if (this.mode === "webrtc" && !this._fallbacking) {
-          this._fallbacking = true;
-          this._forceHls = true;
-          setTimeout(() => {
-            this._fallbacking = false;
-            if (token === this._token && this.active) this.start(true);
-          }, 100);
-        }
-      }
-    };
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     await this._waitIce(pc, 500);
@@ -483,7 +502,7 @@ class StreamSession {
       throw e;
     }
     if (token !== this._token) throw new Error("cancelled");
-    await this._waitVideoPlaying(token, 6000);
+    await this._waitVideoPlaying(token, 8000);
     if (token !== this._token) throw new Error("cancelled");
     this.mode = "webrtc";
     this._setLive();
@@ -499,6 +518,15 @@ class StreamSession {
     const url = (res && (res.url || res)) || "";
     if (!url) throw new Error("no hls url");
     this.mode = "hls";
+    const opts = this.panel._cameraOptions(this.channel);
+    let latencyCfg;
+    if (opts.latency === "realtime") {
+      latencyCfg = { lowLatencyMode: true, liveSyncDurationCount: 1, liveMaxLatencyDurationCount: 2, maxLiveSyncPlaybackRate: 2.0 };
+    } else if (opts.latency === "sync") {
+      latencyCfg = { lowLatencyMode: true, liveSyncDuration: 4, liveMaxLatencyDuration: 12, maxLiveSyncPlaybackRate: 1.0 };
+    } else {
+      latencyCfg = { lowLatencyMode: true, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 4, maxLiveSyncPlaybackRate: 1.5 };
+    }
     if (Hls && Hls.isSupported()) {
       await new Promise((resolve, reject) => {
         let done = false;
@@ -509,8 +537,7 @@ class StreamSession {
           if (err) reject(err); else resolve();
         };
         const timer = setTimeout(() => finish(new Error("hls timeout")), 60000);
-        const hls = new Hls({
-          lowLatencyMode: true,
+        const hls = new Hls(Object.assign({
           backBufferLength: 30,
           enableWorker: true,
           manifestLoadingTimeOut: 60000,
@@ -520,10 +547,7 @@ class StreamSession {
           levelLoadingMaxRetry: 6,
           fragLoadingMaxRetry: 6,
           startFragPrefetch: true,
-          liveSyncDurationCount: 2,
-          liveMaxLatencyDurationCount: 4,
-          maxLiveSyncPlaybackRate: 1.5,
-        });
+        }, latencyCfg));
         this.hls = hls;
         hls.on(Hls.Events.ERROR, (_ev, data) => {
           if (data && data.fatal) finish(new Error(data.details || "hls error"));
@@ -572,33 +596,47 @@ class HikGatewayPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._hass = null;
     this._panel = null;
-    this._cells = new Map();     // cellIndex -> {el, channel, entityId, quality}
-    this._sessions = new Map();  // cellIndex -> StreamSession
-    this._sideItems = new Map(); // channel -> {item, dot}
+    this._cells = new Map();
+    this._sessions = new Map();
+    this._sideItems = new Map();
     this._channelsKey = "";
     this._channelGroups = [];
     this._activeCell = null;
     this._pickerCell = null;
+    this._settingsChannel = null;
+    this._settingsCellIndex = null;
     this._clockTimer = null;
     this._toastTimer = null;
     try { this._layout = parseInt(localStorage.getItem("hik_gateway_layout") || "4", 10); } catch (e) { this._layout = 4; }
     if (!LAYOUTS.includes(this._layout)) this._layout = 4;
     this._prevLayout = this._layout === 1 ? 4 : this._layout;
-    this._qualityPrefs = {};
     this._assignments = new Array(16).fill(null);
     this._singleChannel = null;
+    this._settings = {};
     try {
-      const qp = JSON.parse(localStorage.getItem("hik_gateway_quality_prefs") || "{}");
-      if (qp && typeof qp === "object") this._qualityPrefs = qp;
       const as = JSON.parse(localStorage.getItem("hik_gateway_assignments") || "[]");
       if (Array.isArray(as)) {
         for (let i = 0; i < 16; i++) this._assignments[i] = as[i] ? String(as[i]) : null;
       }
       const sc = localStorage.getItem("hik_gateway_single");
       if (sc) this._singleChannel = sc;
+      const st = JSON.parse(localStorage.getItem("hik_gateway_camera_settings") || "{}");
+      if (st && typeof st === "object") this._settings = st;
+      // миграция старых предпочтений качества
+      try {
+        const oldQ = JSON.parse(localStorage.getItem("hik_gateway_quality_prefs") || "{}");
+        if (oldQ && typeof oldQ === "object") {
+          for (const [ch, q] of Object.entries(oldQ)) {
+            if ((q === "sub" || q === "main") && !(this._settings[ch] && this._settings[ch].quality)) {
+              this._settings[ch] = Object.assign({}, this._settings[ch] || {}, { quality: q });
+            }
+          }
+        }
+      } catch (e) { /* ignore */ }
     } catch (e) { /* ignore */ }
     this._onKey = (e) => {
       if (e.key !== "Escape") return;
+      if (this._settingsChannel != null) { this._closeSettings(); return; }
       if (this._pickerCell != null) this._closePicker();
     };
     this._onResize = () => this._fitHeight();
@@ -644,6 +682,8 @@ class HikGatewayPanel extends HTMLElement {
     this._cells.clear();
     this._sideItems.clear();
     this._channelsKey = "";
+    this._settingsChannel = null;
+    this._pickerCell = null;
     this._rendered = false;
     if (this.shadowRoot) this.shadowRoot.innerHTML = "";
   }
@@ -658,15 +698,21 @@ class HikGatewayPanel extends HTMLElement {
         <header class="titlebar">
           <div class="tb-left">
             <div class="logo" aria-hidden="true">${ICON_CAM}</div>
-            <div>
+            <div class="tb-titles">
               <div class="app-title">Центр видеонаблюдения</div>
-              <div class="app-sub" id="subtitle">Hikvision · локальный шлюз</div>
+              <div class="app-sub">
+                <span class="pill" id="onlineBadge"><span class="dot"></span><span id="onlineText">0 / 0 онлайн</span></span>
+                <span class="sb-sep"></span>
+                <span class="status-info" id="statusInfo">Hikvision · локальный шлюз</span>
+              </div>
             </div>
           </div>
-          <div class="tb-tabs"><span class="tab active">Живой просмотр</span></div>
           <div class="tb-right">
+            <div class="layout-group" title="Раскладка">${layoutButtons}</div>
+            <div class="clock"><span class="time" id="clockTime">--:--:--</span><span class="date" id="clockDate"></span></div>
             <button class="tb-btn" id="btnRefresh" title="Перезапустить все потоки">${ICON_REFRESH}<span class="txt">Обновить</span></button>
-            <button class="tb-btn icon" id="btnFs" title="Во весь экран">${ICON_FS}</button>
+            <button class="tb-btn icon" id="btnFs" title="Во весь экран (страница)">${ICON_FS}</button>
+            <button class="tb-btn icon" id="btnStageFs" title="Развернуть камеры на весь экран">${ICON_STAGE_FS}</button>
           </div>
         </header>
         <div class="workspace">
@@ -678,7 +724,7 @@ class HikGatewayPanel extends HTMLElement {
             <div class="cam-list" id="camList"></div>
             <div class="side-foot">Hik Gateway · локальный доступ</div>
           </aside>
-          <main class="stage">
+          <main class="stage" id="stage">
             <div class="grid" id="grid" data-layout="${this._layout}"></div>
             <div class="empty" id="empty" hidden>
               <h2>Камеры не найдены</h2>
@@ -686,17 +732,6 @@ class HikGatewayPanel extends HTMLElement {
             </div>
           </main>
         </div>
-        <footer class="statusbar">
-          <div class="sb-left">
-            <span class="pill" id="onlineBadge"><span class="dot"></span><span id="onlineText">0 / 0</span></span>
-            <span class="sb-sep"></span>
-            <span class="status-info" id="statusInfo">Hikvision · локальный шлюз</span>
-          </div>
-          <div class="sb-right">
-            <div class="layout-group" title="Раскладка">${layoutButtons}</div>
-            <div class="clock"><span class="time" id="clockTime">--:--:--</span><span class="date" id="clockDate"></span></div>
-          </div>
-        </footer>
       </div>
       <div class="picker-backdrop" id="pickerBackdrop" hidden>
         <div class="picker" role="dialog" aria-modal="true">
@@ -704,10 +739,44 @@ class HikGatewayPanel extends HTMLElement {
           <div class="picker-list" id="pickerList"></div>
         </div>
       </div>
+      <div class="settings-backdrop" id="settingsBackdrop" hidden>
+        <div class="settings-panel" role="dialog" aria-modal="true">
+          <div class="picker-head"><span id="settingsTitle">Настройки камеры</span><button class="picker-close" id="settingsClose" title="Закрыть">${ICON_CLOSE}</button></div>
+          <div class="settings-body">
+            <div class="set-row"><div class="set-label">Задержка</div>
+              <div class="seg" id="setLatency">
+                <button class="seg-btn" data-val="sync">Синхр.</button>
+                <button class="seg-btn" data-val="realtime">Реальное</button>
+                <button class="seg-btn" data-val="auto">Авто</button>
+              </div>
+            </div>
+            <div class="set-row"><div class="set-label">Протокол</div>
+              <div class="seg" id="setProtocol">
+                <button class="seg-btn" data-val="auto">Авто</button>
+                <button class="seg-btn" data-val="hls">HLS</button>
+                <button class="seg-btn" data-val="webrtc">WebRTC</button>
+              </div>
+            </div>
+            <div class="set-row"><div class="set-label">Битрейт / поток</div>
+              <div class="seg" id="setQuality">
+                <button class="seg-btn" data-val="sub">Суб 640×360</button>
+                <button class="seg-btn" data-val="main">Основной 2560×1440</button>
+              </div>
+            </div>
+            <div class="set-row"><div class="set-label">Кодек потока</div>
+              <div class="seg" id="setCodec">
+                <button class="seg-btn" data-val="H.264">H.264</button>
+                <button class="seg-btn" data-val="H.265">H.265</button>
+              </div>
+            </div>
+            <div class="set-note" id="settingsNote"></div>
+          </div>
+        </div>
+      </div>
       <div class="toast" id="toast" hidden></div>`;
     this._grid = this.shadowRoot.getElementById("grid");
+    this._stage = this.shadowRoot.getElementById("stage");
     this._empty = this.shadowRoot.getElementById("empty");
-    this._subtitle = this.shadowRoot.getElementById("subtitle");
     this._statusInfo = this.shadowRoot.getElementById("statusInfo");
     this._onlineBadge = this.shadowRoot.getElementById("onlineBadge");
     this._onlineText = this.shadowRoot.getElementById("onlineText");
@@ -715,6 +784,7 @@ class HikGatewayPanel extends HTMLElement {
     this._clockDate = this.shadowRoot.getElementById("clockDate");
     this._btnRefresh = this.shadowRoot.getElementById("btnRefresh");
     this._btnFs = this.shadowRoot.getElementById("btnFs");
+    this._btnStageFs = this.shadowRoot.getElementById("btnStageFs");
     this._camList = this.shadowRoot.getElementById("camList");
     this._camSearch = this.shadowRoot.getElementById("camSearch");
     this._sideCount = this.shadowRoot.getElementById("sideCount");
@@ -723,6 +793,10 @@ class HikGatewayPanel extends HTMLElement {
     this._pickerList = this.shadowRoot.getElementById("pickerList");
     this._pickerTitle = this.shadowRoot.getElementById("pickerTitle");
     this._pickerClose = this.shadowRoot.getElementById("pickerClose");
+    this._settingsBackdrop = this.shadowRoot.getElementById("settingsBackdrop");
+    this._settingsTitle = this.shadowRoot.getElementById("settingsTitle");
+    this._settingsClose = this.shadowRoot.getElementById("settingsClose");
+    this._settingsNote = this.shadowRoot.getElementById("settingsNote");
     this._toastEl = this.shadowRoot.getElementById("toast");
     this._btnRefresh.addEventListener("click", () => this._restartAll());
     this._btnFs.addEventListener("click", () => {
@@ -730,14 +804,57 @@ class HikGatewayPanel extends HTMLElement {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       else if (app && app.requestFullscreen) app.requestFullscreen().catch(() => {});
     });
+    this._btnStageFs.addEventListener("click", () => {
+      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+      const stage = this._stage;
+      if (stage && stage.requestFullscreen) {
+        stage.requestFullscreen().then(() => setTimeout(() => this._fitHeight(), 100)).catch(() => {});
+      }
+    });
+    document.addEventListener("fullscreenchange", () => { setTimeout(() => this._fitHeight(), 100); });
     for (const btn of this._layoutBtns) {
       btn.addEventListener("click", () => this._setLayout(parseInt(btn.dataset.layout, 10)));
     }
     this._camSearch.addEventListener("input", () => this._filterSidebar());
     this._pickerClose.addEventListener("click", () => this._closePicker());
     this._pickerBackdrop.addEventListener("click", (e) => { if (e.target === this._pickerBackdrop) this._closePicker(); });
+    this._settingsClose.addEventListener("click", () => this._closeSettings());
+    this._settingsBackdrop.addEventListener("click", (e) => { if (e.target === this._settingsBackdrop) this._closeSettings(); });
+    for (const key of ["setLatency", "setProtocol", "setQuality", "setCodec"]) {
+      const box = this.shadowRoot.getElementById(key);
+      if (!box) continue;
+      box.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const map = { setLatency: "latency", setProtocol: "protocol", setQuality: "quality", setCodec: "codec" };
+        this._changeSetting(map[key], btn.dataset.val);
+      });
+    }
     this._updateLayoutButtons();
     this._rendered = true;
+  }
+
+  _cameraOptions(channel) {
+    const key = String(channel);
+    const s = this._settings[key] || {};
+    let quality = s.quality;
+    if (quality !== "sub" && quality !== "main") quality = this._layout === 1 ? "main" : "sub";
+    const codecs = (s.codecs && typeof s.codecs === "object") ? s.codecs : {};
+    return {
+      latency: ["auto", "sync", "realtime"].includes(s.latency) ? s.latency : "auto",
+      protocol: ["auto", "hls", "webrtc"].includes(s.protocol) ? s.protocol : "auto",
+      quality,
+      codec: codecs[quality] === "H.265" ? "H.265" : "H.264",
+    };
+  }
+
+  _savePrefs() {
+    try {
+      localStorage.setItem("hik_gateway_layout", String(this._layout));
+      localStorage.setItem("hik_gateway_assignments", JSON.stringify(this._assignments));
+      localStorage.setItem("hik_gateway_single", this._singleChannel || "");
+      localStorage.setItem("hik_gateway_camera_settings", JSON.stringify(this._settings));
+    } catch (e) { /* ignore */ }
   }
 
   _showToast(text, ms) {
@@ -756,15 +873,6 @@ class HikGatewayPanel extends HTMLElement {
     for (const btn of this._layoutBtns) {
       btn.classList.toggle("active", parseInt(btn.dataset.layout, 10) === this._layout);
     }
-  }
-
-  _savePrefs() {
-    try {
-      localStorage.setItem("hik_gateway_layout", String(this._layout));
-      localStorage.setItem("hik_gateway_quality_prefs", JSON.stringify(this._qualityPrefs));
-      localStorage.setItem("hik_gateway_assignments", JSON.stringify(this._assignments));
-      localStorage.setItem("hik_gateway_single", this._singleChannel || "");
-    } catch (e) { /* ignore */ }
   }
 
   _startClock() {
@@ -813,8 +921,10 @@ class HikGatewayPanel extends HTMLElement {
   }
 
   _qualityFor(g) {
-    let q = this._qualityPrefs[g.channel];
-    if (!["sub", "main"].includes(q)) q = this._layout === 1 ? "main" : "sub";
+    const key = String(g.channel);
+    const s = this._settings[key] || {};
+    let q = s.quality;
+    if (q !== "sub" && q !== "main") q = this._layout === 1 ? "main" : "sub";
     if (g.states[q]) return q;
     if (g.states.sub) return "sub";
     if (g.states.main) return "main";
@@ -881,10 +991,6 @@ class HikGatewayPanel extends HTMLElement {
   _stopAllSessions() {
     for (const s of this._sessions.values()) s.stop();
     this._sessions.clear();
-  }
-
-  _cellsCount() {
-    return this._layout;
   }
 
   _renderGrid() {
@@ -980,7 +1086,11 @@ class HikGatewayPanel extends HTMLElement {
     btnQuality.className = "quality-btn";
     btnQuality.dataset.q = quality;
     btnQuality.textContent = quality === "main" ? "Основной" : "Суб";
-    btnQuality.title = "Переключить качество этой камеры";
+    btnQuality.title = "Переключить поток (суб/основной)";
+    const btnSettings = document.createElement("button");
+    btnSettings.className = "icon-btn act-settings";
+    btnSettings.title = "Настройки камеры";
+    btnSettings.innerHTML = ICON_GEAR;
     const btnReload = document.createElement("button");
     btnReload.className = "icon-btn act-reload";
     btnReload.title = "Перезапустить поток";
@@ -993,13 +1103,14 @@ class HikGatewayPanel extends HTMLElement {
     btnRemove.className = "icon-btn danger act-remove";
     btnRemove.title = "Убрать камеру из ячейки";
     btnRemove.innerHTML = ICON_CLOSE;
-    actions.append(btnQuality, btnReload, btnFocus, btnRemove);
+    actions.append(btnQuality, btnSettings, btnReload, btnFocus, btnRemove);
     bottom.append(metaEl, actions);
     wrap.append(video, spinner, errBox, top, bottom);
     tile.append(wrap);
 
     const stop = (e) => e.stopPropagation();
     btnQuality.addEventListener("click", (e) => { stop(e); this._toggleCellQuality(index); });
+    btnSettings.addEventListener("click", (e) => { stop(e); this._openSettings(g.channel, index); });
     btnReload.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
     btnFocus.addEventListener("click", (e) => {
       stop(e);
@@ -1007,15 +1118,14 @@ class HikGatewayPanel extends HTMLElement {
       else this._openSingle(g.channel);
     });
     btnRemove.addEventListener("click", (e) => { stop(e); this._assignCell(index, null); });
+    btnRetry.addEventListener("click", (e) => { stop(e); this._restartCell(index); });
     tile.addEventListener("click", (e) => { e.stopPropagation(); this._selectCell(index, false); });
     tile.addEventListener("dblclick", (e) => {
       e.stopPropagation();
       if (this._layout !== 1) this._openSingle(g.channel);
     });
-    // Клики по кнопкам не должны всплывать к tile как выбор ячейки — они и так stopPropagation
-    btnRetry.addEventListener("click", (e) => { e.stopPropagation(); this._restartCell(index); });
 
-    this._sessions.set(index, new StreamSession(this, entityId, tile, index));
+    this._sessions.set(index, new StreamSession(this, entityId, tile, index, g.channel));
     return tile;
   }
 
@@ -1059,35 +1169,33 @@ class HikGatewayPanel extends HTMLElement {
     return null;
   }
 
+  _replaceCell(index, channel) {
+    const old = this._cells.get(index);
+    if (!old) return;
+    const oldSession = this._sessions.get(index);
+    if (oldSession) oldSession.stop();
+    this._sessions.delete(index);
+    this._cells.delete(index);
+    const ref = old.el.nextSibling;
+    old.el.remove();
+    const newEl = this._buildCellElement(index, channel || null);
+    this._grid.insertBefore(newEl, ref);
+    newEl.classList.toggle("selected", this._activeCell === index);
+    if (channel) this._startCell(index);
+  }
+
   _assignCell(index, channel) {
     if (index == null || index < 0 || index >= this._layout) return;
     if (this._layout === 1) this._singleChannel = channel ? String(channel) : null;
     else this._assignments[index] = channel ? String(channel) : null;
     this._savePrefs();
-    // Пересобираем только эту ячейку
-    const old = this._cells.get(index);
-    const oldSession = this._sessions.get(index);
-    if (oldSession) oldSession.stop();
-    this._sessions.delete(index);
-    this._cells.delete(index);
-    let inserted = null;
-    if (old && old.el && old.el.parentNode === this._grid) {
-      const ref = old.el.nextSibling;
-      old.el.remove();
-      inserted = this._buildCellElement(index, channel || null);
-      this._grid.insertBefore(inserted, ref);
-    } else {
-      inserted = this._buildCellElement(index, channel || null);
-      this._grid.appendChild(inserted);
-    }
-    if (inserted) inserted.classList.toggle("selected", index === this._activeCell);
+    this._replaceCell(index, channel || null);
     if (channel) {
       const next = this._firstEmptyIndex();
       this._activeCell = next != null ? next : null;
       if (next != null) {
         for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === next);
       }
-      this._startCell(index);
     } else {
       this._activeCell = index;
       for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === index);
@@ -1144,6 +1252,140 @@ class HikGatewayPanel extends HTMLElement {
     if (this._pickerBackdrop) this._pickerBackdrop.hidden = true;
   }
 
+  _cellQualityForChannel(channel) {
+    const ch = String(channel);
+    const cell = Array.from(this._cells.values()).find((c) => c.channel === ch && c.quality);
+    if (cell) return cell.quality;
+    const g = this._group(ch);
+    return g ? this._qualityFor(g) : "sub";
+  }
+
+  _openSettings(channel, cellIndex) {
+    const g = this._group(channel);
+    if (!g) return;
+    this._settingsChannel = String(channel);
+    this._settingsCellIndex = cellIndex != null ? cellIndex : null;
+    this._renderSettings();
+    this._settingsBackdrop.hidden = false;
+  }
+
+  _renderSettings() {
+    const ch = this._settingsChannel;
+    if (ch == null) return;
+    const g = this._group(ch);
+    if (!g) { this._closeSettings(); return; }
+    const cell = this._settingsCellIndex != null ? this._cells.get(this._settingsCellIndex) : null;
+    const quality = (cell && cell.quality) || this._cellQualityForChannel(ch);
+    const opts = this._cameraOptions(ch);
+    const s = this._settings[ch] || {};
+    const codecs = (s.codecs && typeof s.codecs === "object") ? s.codecs : {};
+    const codec = codecs[quality] === "H.265" ? "H.265" : "H.264";
+    this._settingsTitle.textContent = `Настройки: ${g.name || ("Канал " + ch)} (#${ch})`;
+    const setActive = (id, val) => {
+      const box = this.shadowRoot.getElementById(id);
+      if (!box) return;
+      for (const b of box.querySelectorAll(".seg-btn")) {
+        b.classList.toggle("active", b.dataset.val === val);
+      }
+    };
+    setActive("setLatency", opts.latency);
+    setActive("setProtocol", opts.protocol);
+    setActive("setQuality", quality);
+    setActive("setCodec", codec);
+    if (this._settingsNote) {
+      const qLabel = quality === "main" ? "основной 2560×1440" : "суб 640×360";
+      this._settingsNote.textContent =
+        `Текущий поток: ${qLabel} · кодек ${codec}. ` +
+        "Задержка: «Синхр.» — одинаковый буфер для камер, «Реальное» — минимальная задержка/гонка за эфиром, «Авто» — баланс. " +
+        "Протокол: Авто (HLS, резерв WebRTC), HLS или WebRTC (с резервом HLS). " +
+        "Смена кодека выполняется на регистраторе для выбранного потока; H.265 поддерживается не всеми браузерами.";
+    }
+  }
+
+  _closeSettings() {
+    this._settingsChannel = null;
+    this._settingsCellIndex = null;
+    if (this._settingsBackdrop) this._settingsBackdrop.hidden = true;
+  }
+
+  _changeSetting(key, val) {
+    const ch = this._settingsChannel;
+    if (ch == null) return;
+    const g = this._group(ch);
+    if (!g) return;
+    this._settings[ch] = Object.assign({}, this._settings[ch] || {});
+    if (key === "latency") {
+      this._settings[ch].latency = ["auto", "sync", "realtime"].includes(val) ? val : "auto";
+      this._savePrefs();
+      this._renderSettings();
+      this._restartChannel(ch);
+    } else if (key === "protocol") {
+      this._settings[ch].protocol = ["auto", "hls", "webrtc"].includes(val) ? val : "auto";
+      this._savePrefs();
+      this._renderSettings();
+      this._restartChannel(ch);
+    } else if (key === "quality") {
+      if (val !== "sub" && val !== "main") return;
+      if (!g.states[val]) { this._showToast("Поток " + val + " недоступен для этого канала"); return; }
+      this._settings[ch].quality = val;
+      this._savePrefs();
+      this._applyChannelQuality(ch);
+      this._renderSettings();
+    } else if (key === "codec") {
+      const codec = val === "H.265" ? "H.265" : "H.264";
+      const cell = this._settingsCellIndex != null ? this._cells.get(this._settingsCellIndex) : null;
+      const quality = (cell && cell.quality) || this._cellQualityForChannel(ch);
+      const codecs = Object.assign({}, this._settings[ch].codecs || {});
+      const prev = codecs[quality] === "H.265" ? "H.265" : "H.264";
+      codecs[quality] = codec;
+      this._settings[ch].codecs = codecs;
+      this._savePrefs();
+      this._renderSettings();
+      if (prev === codec) return;
+      this._showToast(`Меняю кодек ${quality === "main" ? "основного" : "суб"}-потока на ${codec}…`, 4000);
+      const promise = this._hass.callService("hik_gateway", "set_stream_codec", {
+        channel: Number(ch), stream: quality, codec,
+      });
+      Promise.resolve(promise).then(() => {
+        this._showToast(`Кодек ${quality === "main" ? "основного" : "суб"}-потока изменён на ${codec}`);
+        setTimeout(() => this._restartChannel(ch), 1500);
+      }).catch((err) => {
+        this._settings[ch].codecs[quality] = prev;
+        this._savePrefs();
+        this._renderSettings();
+        this._showToast("Не удалось изменить кодек: " + ((err && err.message) || "ошибка"), 6000);
+      });
+    }
+  }
+
+  _restartChannel(channel) {
+    const ch = String(channel);
+    for (const [index, cell] of this._cells.entries()) {
+      if (cell.channel === ch) this._restartCell(index);
+    }
+  }
+
+  _applyChannelQuality(channel) {
+    const ch = String(channel);
+    const indices = Array.from(this._cells.entries()).filter(([, cell]) => cell.channel === ch).map(([i]) => i);
+    for (const index of indices) this._replaceCell(index, ch);
+    for (const [i, cell] of this._cells.entries()) cell.el.classList.toggle("selected", i === this._activeCell);
+    this._updateSidebarHighlight();
+  }
+
+  _toggleCellQuality(index) {
+    const cell = this._cells.get(index);
+    if (!cell || !cell.channel) return;
+    const g = this._group(cell.channel);
+    if (!g) return;
+    const newQ = cell.quality === "main" ? "sub" : "main";
+    if (!g.states[newQ]) return;
+    this._settings[cell.channel] = Object.assign({}, this._settings[cell.channel] || {}, { quality: newQ });
+    this._savePrefs();
+    this._applyChannelQuality(cell.channel);
+    if (this._settingsChannel === String(cell.channel)) this._renderSettings();
+  }
+
   _openSingle(channel) {
     const g = this._group(channel);
     if (!g) return;
@@ -1172,25 +1414,6 @@ class HikGatewayPanel extends HTMLElement {
     this._updateStates();
   }
 
-  _toggleCellQuality(index) {
-    const cell = this._cells.get(index);
-    if (!cell || !cell.channel) return;
-    const g = this._group(cell.channel);
-    if (!g) return;
-    const newQ = cell.quality === "main" ? "sub" : "main";
-    if (!g.states[newQ]) return;
-    this._qualityPrefs[g.channel] = newQ;
-    this._savePrefs();
-    const wasSelected = this._activeCell === index;
-    this._assignCell(index, g.channel);
-    if (wasSelected) {
-      // оставляем выбранной ту же ячейку
-      this._activeCell = index;
-      for (const [i, c] of this._cells.entries()) c.el.classList.toggle("selected", i === index);
-      this._updateSidebarHighlight();
-    }
-  }
-
   _restartCell(index) {
     const s = this._sessions.get(index);
     if (!s) return;
@@ -1203,8 +1426,6 @@ class HikGatewayPanel extends HTMLElement {
   }
 
   _updateSubtitle() {
-    if (!this._subtitle) return;
-    this._subtitle.textContent = `Hikvision · ${this._channelGroups.length} камер · локальный шлюз`;
     if (this._statusInfo) this._statusInfo.textContent = `Hikvision DS-N208P(C) · камер: ${this._channelGroups.length}`;
   }
 

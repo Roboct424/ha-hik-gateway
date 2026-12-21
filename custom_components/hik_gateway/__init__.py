@@ -165,6 +165,32 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             vol.Optional("zoom", default=0): vol.All(vol.Coerce(int), vol.Range(min=-100, max=100)),
         }),
     )
+
+    async def _set_stream_codec(call: ServiceCall) -> None:
+        entries = hass.data.get(DOMAIN, {}).get("clients") or {}
+        if not entries:
+            raise HomeAssistantError("Hik Gateway не настроен")
+        client: HikGatewayClient = next(iter(entries.values()))
+        channel = int(call.data["channel"])
+        stream = str(call.data.get("stream", "sub"))
+        codec = str(call.data["codec"])
+        if stream not in ("main", "sub") or codec not in ("H.264", "H.265"):
+            raise HomeAssistantError("Некорректный поток или кодек")
+        try:
+            status, body = await client.async_set_stream_codec(channel, stream, codec)
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Не удалось изменить кодек: {err}") from err
+        if status != 200:
+            raise HomeAssistantError(f"DVR HTTP {status}: {body}")
+
+    hass.services.async_register(
+        DOMAIN, "set_stream_codec", _set_stream_codec,
+        schema=vol.Schema({
+            vol.Required("channel"): vol.Coerce(int),
+            vol.Required("stream"): vol.In(["main", "sub"]),
+            vol.Required("codec"): vol.In(["H.264", "H.265"]),
+        }),
+    )
     return True
 
 

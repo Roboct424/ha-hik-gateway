@@ -179,6 +179,41 @@ class HikGatewayClient:
                 out[cid] = online
         return out
 
+    async def async_get_stream_config(self, channel_id: int, stream: str) -> str:
+        path_id = int(channel_id) * 100 + (1 if stream == "main" else 2)
+        resp = await self._request("GET", f"/ISAPI/Streaming/channels/{path_id}")
+        try:
+            body = await resp.read()
+            status = resp.status
+        finally:
+            resp.release()
+        if status == 401:
+            raise PermissionError("invalid_auth")
+        if status != 200:
+            raise RuntimeError(f"ISAPI channel {path_id} HTTP {status}")
+        return body.decode("utf-8", "replace")
+
+    async def async_set_stream_codec(self, channel_id: int, stream: str, codec: str) -> tuple[int, str]:
+        path_id = int(channel_id) * 100 + (1 if stream == "main" else 2)
+        xml = await self.async_get_stream_config(channel_id, stream)
+        if "<videoCodecType>" not in xml:
+            raise RuntimeError("в конфигурации потока нет поля videoCodecType")
+        new_xml = re.sub(
+            r"<videoCodecType>[^<]*</videoCodecType>",
+            f"<videoCodecType>{codec}</videoCodecType>",
+            xml, count=1,
+        )
+        resp = await self._request(
+            "PUT", f"/ISAPI/Streaming/channels/{path_id}", data=new_xml.encode("utf-8"),
+            headers={"Content-Type": "application/xml"}, timeout=ClientTimeout(total=15),
+        )
+        try:
+            body = await resp.read()
+            status = resp.status
+        finally:
+            resp.release()
+        return status, body.decode("utf-8", "replace")[:400]
+
     def rtsp_url(self, channel_id: int, stream_no: int = 1) -> str:
         user = quote(str(self.cfg.get("username") or ""), safe="")
         pwd = quote(str(self.cfg.get("password") or ""), safe="")
