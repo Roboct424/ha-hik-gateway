@@ -97,8 +97,9 @@ const STYLE = `
   .cam-dot.offline { background: #ef4444; }
   .side-foot { padding: 8px 12px; border-top: 1px solid #2a3341; font-size: 11px; color: #6f8199; }
 
-  .stage { flex: 1; min-width: 0; min-height: 0; padding: 1px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
+  .stage { position: relative; flex: 1; min-width: 0; min-height: 0; padding: 1px; background: #0e1218; overflow: hidden; display: flex; flex-direction: column; }
   .stage[hidden] { display: none; }
+  .composite-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; background: #000; z-index: 6; display: block; }
   .archive-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #0e1218; }
   .archive-view[hidden] { display: none; }
   .arch-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -262,16 +263,16 @@ const STYLE = `
       grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
     }
     .app:fullscreen .grid[data-layout="4"], .stage:fullscreen .grid[data-layout="4"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr));
     }
     .app:fullscreen .grid[data-layout="6"], .stage:fullscreen .grid[data-layout="6"] {
-      grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
     }
     .app:fullscreen .grid[data-layout="9"], .stage:fullscreen .grid[data-layout="9"] {
-      grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr));
     }
     .app:fullscreen .grid[data-layout="16"], .stage:fullscreen .grid[data-layout="16"] {
-      grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
     }
   }
 `;
@@ -765,12 +766,14 @@ class HikGatewayPanel extends HTMLElement {
       if (this._settingsChannel != null) { this._closeSettings(); return; }
       if (this._pickerCell != null) this._closePicker();
     };
-    this._onResize = () => this._fitHeight();
-    this._onFsChange = () => this._afterViewportChange();
+    this._onResize = () => { this._fitHeight(); if (this._composite) this._sizeComposite(this._composite); };
+    this._onFsChange = () => this._handleFullscreenChange();
     this._onVisibility = () => { if (!document.hidden) this._afterViewportChange(); };
     this._onPageShow = () => this._afterViewportChange();
     this._selectTimer = null;
     this._pipVideo = null;
+    this._composite = null;
+    this._compositeTimer = null;
     this._vpTimers = [];
     this._rendered = false;
   }
@@ -792,6 +795,10 @@ class HikGatewayPanel extends HTMLElement {
       this._vpTimers.push(setTimeout(() => this._fitHeight(), ms));
     }
     if (document.hidden) return;
+    const comp = this._composite;
+    if (comp && !document.fullscreenElement && !comp.inPip && document.pictureInPictureElement !== comp.video) {
+      this._scheduleCompositeCheck();
+    }
     if (!this._pipVideo && !document.pictureInPictureElement) {
       for (const s of this._sessions.values()) {
         if (!s.active || s._pipPaused) continue;
@@ -802,6 +809,202 @@ class HikGatewayPanel extends HTMLElement {
 
   _isTouch() {
     try { return !!(window.matchMedia && window.matchMedia("(hover: none)").matches); } catch (e) { return false; }
+  }
+
+  _occupiedTiles() {
+    return Array.from(this._cells.values()).filter((c) => c.channel && c.el && c.el.classList.contains("tile"));
+  }
+
+  _supportsComposite() {
+    try {
+      return typeof HTMLCanvasElement !== "undefined"
+        && typeof HTMLCanvasElement.prototype.captureStream === "function"
+        && typeof MediaStream !== "undefined";
+    } catch (e) { return false; }
+  }
+
+  _setTilesPipDisabled(disabled) {
+    for (const cell of this._cells.values()) {
+      const v = cell.el && cell.el.querySelector ? cell.el.querySelector("video") : null;
+      if (!v) continue;
+      if (disabled) {
+        if (v._compPipOrig === undefined) v._compPipOrig = !!v.disablePictureInPicture;
+        v.disablePictureInPicture = true;
+      } else if (v._compPipOrig !== undefined) {
+        v.disablePictureInPicture = !!v._compPipOrig;
+        delete v._compPipOrig;
+      }
+    }
+  }
+
+  _handleFullscreenChange() {
+    this._afterViewportChange();
+    if (this._compositeTimer) { clearTimeout(this._compositeTimer); this._compositeTimer = null; }
+    if (document.fullscreenElement) {
+      if (this._isTouch()) setTimeout(() => this._tryActivateComposite(), 80);
+    } else if (this._composite) {
+      const comp = this._composite;
+      if (document.pictureInPictureElement === comp.video || comp.inPip) return;
+      this._scheduleCompositeCheck();
+    }
+  }
+
+  _scheduleCompositeCheck() {
+    if (this._compositeTimer) clearTimeout(this._compositeTimer);
+    this._compositeTimer = setTimeout(() => {
+      this._compositeTimer = null;
+      const comp = this._composite;
+      if (!comp) return;
+      if (document.fullscreenElement) return;
+      if (document.hidden) return;
+      if (comp.inPip || document.pictureInPictureElement === comp.video) return;
+      this._deactivateComposite();
+    }, 1000);
+  }
+
+  _tryActivateComposite() {
+    if (this._composite || document.fullscreenElement == null) return;
+    if (!this._isTouch() || !this._supportsComposite()) return;
+    if (this._occupiedTiles().length < 2) return;
+    if (!this._stage || this._stage.hidden) return;
+    this._activateComposite();
+  }
+
+  _activateComposite() {
+    const stage = this._stage;
+    if (!stage || this._composite) return;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+    const video = document.createElement("video");
+    video.className = "composite-video";
+    video.muted = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("autoplay", "");
+    video.disablePictureInPicture = false;
+    const comp = {
+      canvas, ctx, video, stream: null, worker: null, timer: null, raf: 0,
+      active: true, fps: 15, last: 0, inPip: false, onResize: null,
+    };
+    this._composite = comp;
+    this._setTilesPipDisabled(true);
+    stage.appendChild(video);
+    this._sizeComposite(comp);
+    try {
+      comp.stream = canvas.captureStream(comp.fps);
+      video.srcObject = comp.stream;
+    } catch (e) {
+      this._deactivateComposite();
+      return;
+    }
+    const tryPlay = () => { try { const p = video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } };
+    comp.tryPlay = tryPlay;
+    tryPlay();
+    video.addEventListener("loadedmetadata", tryPlay);
+    comp.onEnter = () => { comp.inPip = true; this._drawComposite(comp, performance.now(), true); };
+    comp.onLeave = () => {
+      comp.inPip = false;
+      if (document.fullscreenElement) return;
+      if (document.hidden) return;
+      this._deactivateComposite();
+    };
+    video.addEventListener("enterpictureinpicture", comp.onEnter);
+    video.addEventListener("leavepictureinpicture", comp.onLeave);
+    const loop = (ts) => {
+      if (!comp.active) return;
+      this._drawComposite(comp, ts, false);
+      comp.raf = requestAnimationFrame(loop);
+    };
+    comp.raf = requestAnimationFrame(loop);
+    // В фоне (PiP / свёрнутое приложение) rAF останавливается — рисуем по тикам Worker + таймера
+    try {
+      const blob = new Blob(["setInterval(function(){postMessage(1)},70);"], { type: "text/javascript" });
+      const url = URL.createObjectURL(blob);
+      const worker = new Worker(url);
+      URL.revokeObjectURL(url);
+      worker.onmessage = () => {
+        if (comp.active && (document.hidden || comp.inPip || document.pictureInPictureElement === video)) {
+          this._drawComposite(comp, performance.now(), false);
+        }
+      };
+      comp.worker = worker;
+    } catch (e) { /* ignore */ }
+    comp.timer = setInterval(() => {
+      if (!comp.active) return;
+      if (document.hidden || comp.inPip || document.pictureInPictureElement === video) {
+        this._drawComposite(comp, performance.now(), false);
+      }
+    }, 70);
+    comp.onResize = () => { if (comp.active) this._sizeComposite(comp); };
+    window.addEventListener("resize", comp.onResize);
+    this._drawComposite(comp, performance.now(), true);
+  }
+
+  _sizeComposite(comp) {
+    const stage = this._stage;
+    if (!comp || !stage) return;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    if (!sw || !sh) return;
+    const scale = 1280 / Math.max(sw, sh);
+    const w = Math.max(2, Math.round(sw * scale / 2) * 2);
+    const h = Math.max(2, Math.round(sh * scale / 2) * 2);
+    if (comp.canvas.width !== w || comp.canvas.height !== h) {
+      comp.canvas.width = w;
+      comp.canvas.height = h;
+    }
+  }
+
+  _drawComposite(comp, ts, force) {
+    if (!comp || !comp.active) return;
+    const minDt = 1000 / comp.fps - 5;
+    if (!force && comp.last && ts - comp.last < minDt) return;
+    comp.last = ts;
+    const stage = this._stage;
+    const { canvas, ctx } = comp;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    if (!sw || !sh || !canvas.width || !canvas.height) return;
+    const sr = stage.getBoundingClientRect();
+    const kx = canvas.width / sw, ky = canvas.height / sh;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const cell of this._cells.values()) {
+      const el = cell.el;
+      if (!el || !el.isConnected) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const dx = (r.left - sr.left) * kx, dy = (r.top - sr.top) * ky;
+      const dw = r.width * kx, dh = r.height * ky;
+      const v = el.querySelector("video");
+      if (v && v.readyState >= 2 && v.videoWidth > 0) {
+        try { ctx.drawImage(v, dx, dy, dw, dh); } catch (e) { /* ignore */ }
+      } else {
+        ctx.fillStyle = "#0e1218";
+        ctx.fillRect(dx, dy, dw, dh);
+      }
+    }
+  }
+
+  _deactivateComposite() {
+    const comp = this._composite;
+    if (!comp) return;
+    comp.active = false;
+    this._composite = null;
+    if (comp.raf) { try { cancelAnimationFrame(comp.raf); } catch (e) { /* ignore */ } }
+    if (comp.timer) clearInterval(comp.timer);
+    if (comp.worker) { try { comp.worker.terminate(); } catch (e) { /* ignore */ } }
+    if (comp.onResize) window.removeEventListener("resize", comp.onResize);
+    try { comp.video.removeEventListener("enterpictureinpicture", comp.onEnter); } catch (e) { /* ignore */ }
+    try { comp.video.removeEventListener("leavepictureinpicture", comp.onLeave); } catch (e) { /* ignore */ }
+    try { comp.video.removeEventListener("loadedmetadata", comp.tryPlay); } catch (e) { /* ignore */ }
+    try { comp.video.pause(); } catch (e) { /* ignore */ }
+    try { comp.video.srcObject = null; comp.video.removeAttribute("src"); comp.video.load(); } catch (e) { /* ignore */ }
+    if (comp.stream) { try { comp.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ } }
+    try { comp.video.remove(); } catch (e) { /* ignore */ }
+    if (this._stage) this._stage.classList.remove("composite-on");
+    this._setTilesPipDisabled(false);
   }
 
   set hass(hass) {
@@ -837,6 +1040,8 @@ class HikGatewayPanel extends HTMLElement {
     if (this._clockTimer) { clearInterval(this._clockTimer); this._clockTimer = null; }
     if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = null; }
     if (this._selectTimer) { clearTimeout(this._selectTimer); this._selectTimer = null; }
+    if (this._compositeTimer) { clearTimeout(this._compositeTimer); this._compositeTimer = null; }
+    this._deactivateComposite();
     for (const t of this._vpTimers) clearTimeout(t);
     this._vpTimers = [];
     window.removeEventListener("keydown", this._onKey);
@@ -1346,6 +1551,7 @@ class HikGatewayPanel extends HTMLElement {
     this._tabLive.classList.toggle("active", tab === "live");
     this._tabArchive.classList.toggle("active", tab === "archive");
     if (tab === "archive") {
+      this._deactivateComposite();
       this._stage.hidden = true;
       this._archiveView.hidden = false;
       for (const s of this._sessions.values()) if (s.active) s.stop();
@@ -1781,6 +1987,10 @@ class HikGatewayPanel extends HTMLElement {
     }
     this._updateSoundButtons();
     if (this._tab === "live") this._startAllCells();
+    if (this._composite) {
+      if (this._occupiedTiles().length < 2) this._deactivateComposite();
+      else { this._setTilesPipDisabled(true); this._sizeComposite(this._composite); this._drawComposite(this._composite, performance.now(), true); }
+    }
   }
 
   _buildCellElement(index, channel) {
@@ -1835,6 +2045,10 @@ class HikGatewayPanel extends HTMLElement {
     video.autoplay = true;
     video.setAttribute("muted", "");
     video.setAttribute("playsinline", "");
+    if (this._composite) {
+      video._compPipOrig = false;
+      video.disablePictureInPicture = true;
+    }
     const spinner = document.createElement("div");
     spinner.className = "spinner";
     spinner.innerHTML = `<div class="ring"></div><span class="conn-text">Подключение…</span>`;
