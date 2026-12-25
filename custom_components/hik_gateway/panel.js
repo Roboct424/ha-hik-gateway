@@ -766,9 +766,12 @@ class HikGatewayPanel extends HTMLElement {
       if (this._settingsChannel != null) { this._closeSettings(); return; }
       if (this._pickerCell != null) this._closePicker();
     };
-    this._onResize = () => { this._fitHeight(); if (this._composite) this._sizeComposite(this._composite); };
+    this._onResize = () => { this._fitHeight(); if (this._composite) this._refreshCompositeLayout(this._composite); };
     this._onFsChange = () => this._handleFullscreenChange();
-    this._onVisibility = () => { if (!document.hidden) this._afterViewportChange(); };
+    this._onVisibility = () => {
+      if (document.hidden) { if (this._composite) this._switchCompositeToPip(this._composite); }
+      else this._afterViewportChange();
+    };
     this._onPageShow = () => this._afterViewportChange();
     this._selectTimer = null;
     this._pipVideo = null;
@@ -887,14 +890,15 @@ class HikGatewayPanel extends HTMLElement {
     video.disablePictureInPicture = false;
     const comp = {
       canvas, ctx, video, stream: null, worker: null, timer: null, raf: 0,
-      active: true, fps: 15, last: 0, inPip: false, onResize: null,
+      active: true, fps: 15, last: 0, inPip: false, mode: "screen",
+      cells: [], onResize: null,
     };
     this._composite = comp;
     this._setTilesPipDisabled(true);
     stage.appendChild(video);
-    this._sizeComposite(comp);
+    this._layoutCompositeScreen(comp);
     try {
-      comp.stream = canvas.captureStream(comp.fps);
+      comp.stream = canvas.captureStream(15);
       video.srcObject = comp.stream;
     } catch (e) {
       this._deactivateComposite();
@@ -904,7 +908,10 @@ class HikGatewayPanel extends HTMLElement {
     comp.tryPlay = tryPlay;
     tryPlay();
     video.addEventListener("loadedmetadata", tryPlay);
-    comp.onEnter = () => { comp.inPip = true; this._drawComposite(comp, performance.now(), true); };
+    comp.onEnter = () => {
+      comp.inPip = true;
+      this._switchCompositeToPip(comp);
+    };
     comp.onLeave = () => {
       comp.inPip = false;
       if (document.fullscreenElement) return;
@@ -938,51 +945,125 @@ class HikGatewayPanel extends HTMLElement {
         this._drawComposite(comp, performance.now(), false);
       }
     }, 70);
-    comp.onResize = () => { if (comp.active) this._sizeComposite(comp); };
+    comp.onResize = () => { if (comp.active) this._refreshCompositeLayout(comp); };
     window.addEventListener("resize", comp.onResize);
     this._drawComposite(comp, performance.now(), true);
   }
 
-  _sizeComposite(comp) {
+  _layoutCompositeScreen(comp) {
+    if (!comp || !comp.active || comp.mode === "pip") return;
     const stage = this._stage;
-    if (!comp || !stage) return;
+    if (!stage) return;
     const sw = stage.clientWidth, sh = stage.clientHeight;
     if (!sw || !sh) return;
-    const scale = 1280 / Math.max(sw, sh);
+    const scale = 1024 / Math.max(sw, sh);
     const w = Math.max(2, Math.round(sw * scale / 2) * 2);
     const h = Math.max(2, Math.round(sh * scale / 2) * 2);
+    const resized = Math.abs(comp.canvas.width - w) > 2 || Math.abs(comp.canvas.height - h) > 2;
+    if (resized) { comp.canvas.width = w; comp.canvas.height = h; }
+    const sr = stage.getBoundingClientRect();
+    const kx = comp.canvas.width / sw, ky = comp.canvas.height / sh;
+    const cells = [];
+    for (const cell of this._cells.values()) {
+      if (!cell.channel || !cell.el) continue;
+      const el = cell.el;
+      const v = el.querySelector("video");
+      if (!v || !el.isConnected) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      cells.push({
+        video: v,
+        x: Math.round((r.left - sr.left) * kx),
+        y: Math.round((r.top - sr.top) * ky),
+        w: Math.max(1, Math.round(r.width * kx)),
+        h: Math.max(1, Math.round(r.height * ky)),
+        drew: false,
+      });
+    }
+    const same = !resized && comp.mode === "screen" && comp.cells.length === cells.length
+      && cells.every((c, i) => {
+        const o = comp.cells[i];
+        return o && o.video === c.video && o.x === c.x && o.y === c.y && o.w === c.w && o.h === c.h;
+      });
+    if (same) return;
+    comp.cells = cells;
+    comp.fps = 15;
+    comp.mode = "screen";
+    comp.ctx.fillStyle = "#000";
+    comp.ctx.fillRect(0, 0, comp.canvas.width, comp.canvas.height);
+  }
+
+  _layoutCompositePip(comp) {
+    if (!comp || !comp.active) return;
+    const layout = LAYOUTS.includes(this._layout) ? this._layout : 4;
+    let cols, rows;
+    if (layout === 1) { cols = 1; rows = 1; }
+    else if (layout === 4) { cols = 2; rows = 2; }
+    else if (layout === 6) { cols = 3; rows = 2; }
+    else if (layout === 9) { cols = 3; rows = 3; }
+    else { cols = 4; rows = 4; }
+    const w = 960, h = 540;
     if (comp.canvas.width !== w || comp.canvas.height !== h) {
       comp.canvas.width = w;
       comp.canvas.height = h;
     }
+    comp.layoutKey = "";
+    const cells = [];
+    for (let i = 0; i < layout; i++) {
+      const cell = this._cells.get(i);
+      const el = cell && cell.el;
+      const v = cell && cell.channel && el ? el.querySelector("video") : null;
+      if (!cell || !cell.channel || !v) continue;
+      const col = i % cols, row = Math.floor(i / cols);
+      if (row >= rows) break;
+      const x = Math.round(col * w / cols), y = Math.round(row * h / rows);
+      cells.push({
+        video: v, x, y,
+        w: Math.round((col + 1) * w / cols) - x,
+        h: Math.round((row + 1) * h / rows) - y,
+        drew: false,
+      });
+    }
+    comp.cells = cells;
+    comp.mode = "pip";
+    comp.fps = 12;
+    comp.ctx.fillStyle = "#000";
+    comp.ctx.fillRect(0, 0, w, h);
+    comp.last = 0;
+  }
+
+  _switchCompositeToPip(comp) {
+    if (!comp || !comp.active || comp.mode === "pip") return;
+    this._layoutCompositePip(comp);
+    this._drawComposite(comp, performance.now(), true);
+    try { const p = comp.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+  }
+
+  _refreshCompositeLayout(comp) {
+    if (!comp || !comp.active) return;
+    if (comp.mode === "pip" || comp.inPip || document.hidden || document.pictureInPictureElement === comp.video) return;
+    this._layoutCompositeScreen(comp);
+    this._drawComposite(comp, performance.now(), true);
   }
 
   _drawComposite(comp, ts, force) {
     if (!comp || !comp.active) return;
-    const minDt = 1000 / comp.fps - 5;
-    if (!force && comp.last && ts - comp.last < minDt) return;
+    const dt = 1000 / (comp.fps || 12) - 5;
+    if (!force && comp.last && ts - comp.last < dt) return;
     comp.last = ts;
-    const stage = this._stage;
-    const { canvas, ctx } = comp;
-    const sw = stage.clientWidth, sh = stage.clientHeight;
-    if (!sw || !sh || !canvas.width || !canvas.height) return;
-    const sr = stage.getBoundingClientRect();
-    const kx = canvas.width / sw, ky = canvas.height / sh;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (const cell of this._cells.values()) {
-      const el = cell.el;
-      if (!el || !el.isConnected) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) continue;
-      const dx = (r.left - sr.left) * kx, dy = (r.top - sr.top) * ky;
-      const dw = r.width * kx, dh = r.height * ky;
-      const v = el.querySelector("video");
+    const { ctx, cells } = comp;
+    if (!cells || !cells.length) return;
+    for (const cx of cells) {
+      const v = cx.video;
       if (v && v.readyState >= 2 && v.videoWidth > 0) {
-        try { ctx.drawImage(v, dx, dy, dw, dh); } catch (e) { /* ignore */ }
-      } else {
+        try {
+          ctx.drawImage(v, cx.x, cx.y, cx.w, cx.h);
+          cx.drew = true;
+        } catch (e) { /* ignore */ }
+      } else if (!cx.drew) {
         ctx.fillStyle = "#0e1218";
-        ctx.fillRect(dx, dy, dw, dh);
+        ctx.fillRect(cx.x, cx.y, cx.w, cx.h);
+        cx.drew = true;
       }
     }
   }
@@ -1989,7 +2070,7 @@ class HikGatewayPanel extends HTMLElement {
     if (this._tab === "live") this._startAllCells();
     if (this._composite) {
       if (this._occupiedTiles().length < 2) this._deactivateComposite();
-      else { this._setTilesPipDisabled(true); this._sizeComposite(this._composite); this._drawComposite(this._composite, performance.now(), true); }
+      else { this._setTilesPipDisabled(true); this._refreshCompositeLayout(this._composite); }
     }
   }
 

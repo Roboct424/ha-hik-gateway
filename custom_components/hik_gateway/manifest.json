@@ -1,7 +1,7 @@
 {
   "domain": "hik_gateway",
   "name": "Hik Gateway",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "documentation": "https://github.com/Roboct424/ha-hik-gateway",
   "issue_tracker": "https://github.com/Roboct424/ha-hik-gateway/issues",
   "dependencies": ["http", "camera", "frontend"],
